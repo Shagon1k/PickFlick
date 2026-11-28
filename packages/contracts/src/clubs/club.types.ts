@@ -22,15 +22,17 @@ export interface IClubEntitlements {
     tier: TClubTier;
     adminClubLimit: number;
     memberLimit: number;
+    inactivityGraceDays: number;
 }
 
 /** Plan limits the API enforces and the public pricing pages describe. */
 export const CLUB_TIER_ENTITLEMENTS: Record<TClubTier, IClubEntitlements> = {
-    FREE: { tier: 'FREE', adminClubLimit: 1, memberLimit: 8 },
+    FREE: { tier: 'FREE', adminClubLimit: 1, memberLimit: 8, inactivityGraceDays: 180 },
     PRO: {
         tier: 'PRO',
         adminClubLimit: 5,
         memberLimit: 16,
+        inactivityGraceDays: 360,
     },
 };
 
@@ -75,7 +77,7 @@ export interface IClubAccess {
     newWorkAllowed: boolean;
     /** Every member place is taken, so no invitation can be created. */
     isAtCapacity: boolean;
-    reasons: ('ARCHIVED' | 'ADMINLESS' | 'MEMBER_LIMIT')[];
+    reasons: ('ARCHIVED' | 'ADMINLESS' | 'MEMBER_LIMIT' | 'FREE_CLUB_SELECTION')[];
 }
 
 export interface IClubSettings {

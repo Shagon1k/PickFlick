@@ -3,13 +3,45 @@ import {
     type IClubEntitlements,
     type TClubTier,
 } from '@pickflick/contracts';
-import { SYNTHETIC_FIXTURES } from '@pickflick/database';
+import type { Prisma } from '@pickflick/database';
+
+import { getSubscriptionPlan } from '../../billing/subscription-plan.js';
 
 export function getTierEntitlements(tier: TClubTier): IClubEntitlements {
     return CLUB_TIER_ENTITLEMENTS[tier];
 }
 
-/** Every Club is Free until billing (Phase 20); the seeded demo Club is Pro so both paths show. */
-export function getClubEntitlements(clubId: string): IClubEntitlements {
-    return getTierEntitlements(clubId === SYNTHETIC_FIXTURES.club.id ? 'PRO' : 'FREE');
+export async function getUserEntitlements(database: Prisma.TransactionClient, userId: string) {
+    const account = await database.subscription.findUnique({ where: { userId } });
+    return getTierEntitlements(getSubscriptionPlan(account));
+}
+
+export async function getClubEntitlements(database: Prisma.TransactionClient, clubId: string) {
+    const admin = await database.membership.findFirst({
+        where: { clubId, role: 'ADMIN', status: 'ACTIVE', user: { status: 'ACTIVE' } },
+        select: { userId: true },
+    });
+    return admin ? getUserEntitlements(database, admin.userId) : getTierEntitlements('FREE');
+}
+
+export async function needsFreeClubSelection(
+    database: Prisma.TransactionClient,
+    clubId: string,
+    tier: TClubTier,
+) {
+    if (tier === 'PRO') return false;
+    const admin = await database.membership.findFirst({
+        where: { clubId, role: 'ADMIN', status: 'ACTIVE' },
+        select: { userId: true, user: { select: { freeClubId: true } } },
+    });
+    if (!admin) return false;
+    const active = await database.membership.count({
+        where: {
+            userId: admin.userId,
+            role: 'ADMIN',
+            status: 'ACTIVE',
+            club: { lifecycle: 'ACTIVE', deletedAt: null },
+        },
+    });
+    return active > 1 && admin.user.freeClubId !== clubId;
 }

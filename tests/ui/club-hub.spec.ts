@@ -104,6 +104,23 @@ test('archived Hub stays readable without a Session action', async ({ context, p
     await expect(page.getByRole('link', { name: /create session/iu })).toHaveCount(0);
 });
 
+test(
+    'Free Club restriction preserves history and exposes subscription recovery',
+    { tag: '@smoke' },
+    async ({ context, page }) => {
+        await signInMock(context, 'valid-hub-free-choice');
+        await page.goto(`/clubs/${FIRST_CLUB_ID}`);
+        const status = page.getByRole('region', { name: 'Club status' });
+        await expect(status).toContainText('This Club is restricted on Free');
+        await expect(
+            page.getByRole('heading', { level: 1, name: 'Midnight Society' }),
+        ).toBeVisible();
+        await expect(page.getByRole('link', { name: 'New Session', exact: true })).toHaveCount(0);
+        await status.getByRole('link', { name: 'Settings → Subscription' }).click();
+        await expect(page.getByRole('region', { name: 'Your Club on Free' })).toBeVisible();
+    },
+);
+
 test('Club sections keep the switcher and Call Sheet above the active panel', async ({
     context,
     page,
@@ -344,6 +361,7 @@ for (const viewport of screenshotViewports) {
         `Club Hub matches the ${viewport.name} source-comparison capture`,
         { tag: '@visual' },
         async ({ context, page }) => {
+            await page.clock.setFixedTime(new Date('2026-11-01T12:00:00Z'));
             await signInMock(context, `valid-hub-visual-${viewport.name}`);
             await page.setViewportSize(viewport);
             await page.goto(`/clubs/${FIRST_CLUB_ID}`, { waitUntil: 'load' });

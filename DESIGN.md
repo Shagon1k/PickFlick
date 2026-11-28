@@ -215,8 +215,9 @@ Stripe Managed Payments contract; it is not evidence of supported payment method
 The owner confirmed €5 monthly plus applicable tax at checkout on 2026-11-23. Pricing and billing
 copy discloses the additional tax and that purchases are sold through Link. Runtime and hosted owner acceptance remain separate #71 gates.
 The explicit Club-choice approach selected by the owner has no control in the current prototypes.
-Its interaction needs review before UI implementation; use shared components and compare both
-reference and implementation at 390 and 1440 pixels. Keep history and existing participation
+The owner approved its Settings → Subscription interaction during #73: list active administered
+Clubs, choose one and save; allow changes before and after downgrade. Use shared components and
+compare both reference and implementation at 390 and 1440 pixels. Keep history and existing participation
 visible, explain restrictions on new work, and give the Admin a recovery action. Accepted recovery
 rules live in the [Roadmap](ROADMAP.md#plans-and-limits); the
 [Phase 20 reference](_docs/phase-20-billing.md#downgrade-comparison) records the compared options.
@@ -646,12 +647,22 @@ The server confirms the paid period independently of browser return parameters. 
 overdue/paused status, scheduled cancellation, unavailable billing/history, retry, offline and empty
 states are explicit. A successful status refresh also reloads the first invoice page, replacing
 cached history. A user can subscribe before creating a Club. Pricing discloses tax and Link;
-checkout is disabled when configuration is absent. Payment methods and final cancellation live in
+checkout is disabled when configuration is absent. Payment methods and billing details stay in
 the hosted portal; PickFlick does not send duplicate receipt emails.
 
+Issue #73 adds a “Your Club on Free” card after Usage when several active Clubs are administered.
+A shared Select and save action remain available on Free and Pro, with missing-choice, pending,
+offline, error and saved states. The copy explains eight-member capacity, preserved history and
+participation, and that archived Clubs stay archived. Hub/Manage Club show the restriction and
+link to Subscription for recovery. Zero/one active Club needs no choice control.
+
+Cancel at period end and Resume subscription use the shared confirmation dialog with typed
+`CONFIRM`, pending/error feedback, keyboard dismissal, focus return and offline handling.
+Cancellation retains paid access until `paidThrough`; resuming restores monthly renewal.
+
 The reference and implementation comparisons, local checks and remaining exact-head hosted owner
-review are recorded in [Phase 20 billing](_docs/phase-20-billing.md). Club-choice UI and enforcement
-remain #73; existing product, privacy and legal checkpoints are not accepted by this delivery.
+review are recorded in [Phase 20 billing](_docs/phase-20-billing.md). Existing product, privacy and
+legal checkpoints are not accepted by this delivery.
 
 #### Account deletion
 

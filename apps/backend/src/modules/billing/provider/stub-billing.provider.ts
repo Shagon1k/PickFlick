@@ -89,4 +89,13 @@ export class StubBillingProvider implements IBillingProvider {
         this.subscriptions.set(id, subscription);
         return subscription;
     }
+
+    async setCancellation(id: string, customerId: string, shouldCancel: boolean) {
+        const subscription = await this.fetchSubscription(id);
+        if (subscription.customerId !== customerId || subscription.status === 'ENDED')
+            throw new BillingProviderError('BILLING_INVALID_DATA');
+        subscription.cancelAtPeriodEnd = shouldCancel;
+        this.subscriptions.set(id, subscription);
+        return subscription;
+    }
 }

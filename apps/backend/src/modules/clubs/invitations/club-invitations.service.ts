@@ -32,7 +32,6 @@ import {
     lockClub,
     recordAudit,
 } from '../access/club-access.js';
-import { getClubEntitlements } from '../access/club-tiers.js';
 import { inspectInvitation } from './club-invitation-access.js';
 
 const RECENT_INVITATIONS_LIMIT = 20;
@@ -66,8 +65,11 @@ export class ClubInvitationsService {
             await lockClub(transaction, clubId);
             const membership = await findManagerMembership(transaction, userId, clubId);
             assertActive(membership);
-            const { access, memberCount } = await loadClubAccess(transaction, membership.club);
-            if (memberCount >= getClubEntitlements(clubId).memberLimit) {
+            const { access, memberCount, entitlements } = await loadClubAccess(
+                transaction,
+                membership.club,
+            );
+            if (memberCount >= entitlements.memberLimit) {
                 throw new ConflictException({ reason: 'MEMBER_LIMIT_REACHED' });
             }
             if (
@@ -80,6 +82,7 @@ export class ClubInvitationsService {
                 throw new ConflictException({ reason: 'INVITATION_TARGET_UNAVAILABLE' });
             }
             if (access.adminless) throw new ConflictException({ reason: 'CLUB_ADMIN_UNAVAILABLE' });
+            if (!access.newWorkAllowed) throw new ConflictException({ reason: 'CLUB_READ_ONLY' });
             const pendingCount = await transaction.clubInvite.count({
                 where: {
                     clubId,
@@ -88,7 +91,7 @@ export class ClubInvitationsService {
                     expiresAt: { gt: new Date() },
                 },
             });
-            if (pendingCount >= getClubEntitlements(clubId).memberLimit)
+            if (pendingCount >= entitlements.memberLimit)
                 throw new ConflictException({ reason: 'INVITATION_LIMIT_REACHED' });
             const { token, tokenDigest, expiresAt } = createInviteToken(CLUB_INVITE_LIFETIME_MS);
             const invitation = await transaction.clubInvite.create({

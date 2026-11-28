@@ -1,10 +1,17 @@
-import { Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { TRuntimeEnvironment } from '@pickflick/config/environment';
 import type { IBillingSummary } from '@pickflick/contracts';
 import type { Prisma } from '@pickflick/database';
 
 import { RUNTIME_ENVIRONMENT } from '../../config/runtime.module.js';
+import { lockKey } from '../../database/advisory-lock.js';
 import { PrismaService } from '../../database/prisma.service.js';
+import {
+    assertActive,
+    assertAdmin,
+    findMembership,
+    lockClub,
+} from '../clubs/access/club-access.js';
 import { Transactions } from '../notifications/transactions.js';
 import { BILLING_PROVIDER, BillingProviderError, type IBillingProvider } from './billing.types.js';
 import { buildCheckoutRequest } from './billing-checkout.js';
@@ -17,6 +24,7 @@ import {
     saveSnapshot,
     type TSubscription,
 } from './billing-store.js';
+import { getSubscriptionPlan } from './subscription-plan.js';
 
 function hasPayableResource(account: TSubscription) {
     return Boolean(
@@ -50,7 +58,7 @@ export class BillingService {
                 userId,
                 role: 'ADMIN',
                 status: 'ACTIVE',
-                club: { lifecycle: 'ACTIVE' },
+                club: { lifecycle: 'ACTIVE', deletedAt: null },
             },
             select: {
                 club: {
@@ -65,7 +73,13 @@ export class BillingService {
         });
         return {
             ...this.getOffer(),
-            plan: account?.plan ?? 'FREE',
+            plan: getSubscriptionPlan(account),
+            freeClubId: (
+                await this.prisma.user.findUniqueOrThrow({
+                    where: { id: userId },
+                    select: { freeClubId: true },
+                })
+            ).freeClubId,
             status: account?.status ?? null,
             periodStart: account?.periodStart?.toISOString() ?? null,
             periodEnd: account?.periodEnd?.toISOString() ?? null,
@@ -82,6 +96,52 @@ export class BillingService {
                 })),
             },
         };
+    }
+
+    async selectFreeClub(userId: string, clubId: string) {
+        await this.transactions.write(async (tx) => {
+            await lockKey(tx, `club-admin:${userId}`);
+            const clubs = await tx.membership.findMany({
+                where: { userId, role: 'ADMIN', status: 'ACTIVE', club: { deletedAt: null } },
+                select: { clubId: true },
+                orderBy: { clubId: 'asc' },
+            });
+            // Match deletion's Club -> User order. Lock choices so new work cannot race a switch.
+            for (const club of clubs) await lockClub(tx, club.clubId);
+            await lockBillingUser(tx, userId);
+            const membership = await findMembership(tx, userId, clubId);
+            assertAdmin(membership);
+            assertActive(membership);
+            await tx.user.update({ where: { id: userId }, data: { freeClubId: clubId } });
+        });
+    }
+
+    async setCancellation(userId: string, shouldCancel: boolean) {
+        this.assertEnabled();
+        await this.transactions.write(async (tx) => {
+            await lockBillingUser(tx, userId);
+            const current = await tx.subscription.findUnique({ where: { userId } });
+            if (!current?.providerSubscriptionId)
+                throw new ConflictException({ reason: 'SUBSCRIPTION_UNAVAILABLE' });
+            const account = await refreshBilling(tx, current, this.provider);
+            if (account.status === 'ENDED' || account.status === 'PENDING')
+                throw new ConflictException({ reason: 'SUBSCRIPTION_UNAVAILABLE' });
+            if (account.cancelAtPeriodEnd === shouldCancel) return;
+            await saveSnapshot(
+                tx,
+                account,
+                await this.provider.setCancellation(
+                    account.providerSubscriptionId!,
+                    account.providerCustomerId!,
+                    shouldCancel,
+                ),
+            );
+            await auditBilling(
+                tx,
+                account.id,
+                shouldCancel ? 'CANCELLATION_SCHEDULED' : 'SUBSCRIPTION_RESUMED',
+            );
+        }, BILLING_TRANSACTION);
     }
 
     createPortal(userId: string) {

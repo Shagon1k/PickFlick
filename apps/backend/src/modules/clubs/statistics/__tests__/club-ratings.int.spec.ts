@@ -35,8 +35,8 @@ describe('Club ratings API', () => {
             await api.prisma.movie.create({ data: { id: movieIds[index]!, title } });
         }
         const original = tiers.getClubEntitlements;
-        vi.spyOn(tiers, 'getClubEntitlements').mockImplementation((id) => {
-            if (id !== clubId) return original(id);
+        vi.spyOn(tiers, 'getClubEntitlements').mockImplementation(async (database, id) => {
+            if (id !== clubId) return original(database, id);
             return tiers.getTierEntitlements(isPro ? 'PRO' : 'FREE');
         });
         await addScreening(0, [10, 2]);

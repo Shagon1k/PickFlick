@@ -5,6 +5,14 @@ export const billingHistoryQuerySchema = z.strictObject({
 });
 export type TBillingHistoryQuery = z.infer<typeof billingHistoryQuerySchema>;
 
+export const freeClubSelectionSchema = z.strictObject({ clubId: z.uuid() });
+export type TFreeClubSelection = z.infer<typeof freeClubSelectionSchema>;
+export const subscriptionCancellationSchema = z.strictObject({
+    cancelAtPeriodEnd: z.boolean(),
+    confirmation: z.literal('CONFIRM'),
+});
+export type TSubscriptionCancellation = z.infer<typeof subscriptionCancellationSchema>;
+
 export type TSubscriptionStatus = 'PENDING' | 'ACTIVE' | 'PAYMENT_OVERDUE' | 'PAUSED' | 'ENDED';
 
 export interface IBillingOffer {
@@ -20,6 +28,7 @@ export interface IBillingSummary extends IBillingOffer {
     cancelAtPeriodEnd: boolean;
     hasCustomer: boolean;
     hasCheckout: boolean;
+    freeClubId: string | null;
     usage: {
         administeredClubs: number;
         clubs: { id: string; name: string; members: number }[];

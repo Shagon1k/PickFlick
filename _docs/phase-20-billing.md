@@ -1,6 +1,6 @@
 # Phase 20 billing preparation
 
-Working reference for [#70](https://github.com/Shagon1k/PickFlick/issues/70), [#71](https://github.com/Shagon1k/PickFlick/issues/71) and [#72](https://github.com/Shagon1k/PickFlick/issues/72). Project 3 owns live
+Working reference for [#70](https://github.com/Shagon1k/PickFlick/issues/70), [#71](https://github.com/Shagon1k/PickFlick/issues/71), [#72](https://github.com/Shagon1k/PickFlick/issues/72) and [#73](https://github.com/Shagon1k/PickFlick/issues/73). Project 3 owns live
 status. [Roadmap](../ROADMAP.md#phase-20--subscription--entitlements--in-progress) owns phase
 acceptance; [ADR-021](decisions/README.md#adr-021--use-stripe-managed-payments-through-a-billing-adapter)
 holds the accepted integration boundary.
@@ -18,10 +18,10 @@ Alex performs sandbox configuration interactively; this document does not author
 to credentials, runtime billing code, migrations or dependent implementation. Live activation and
 the eligibility review belong to #94.
 
-Club access still uses fixture entitlements in `apps/backend/src/modules/clubs/access/club-tiers.ts`.
-`club-access.ts` already separates new-work permission from existing participation, lifecycle and
-member limits. Subscription is implemented in #71 below; BillingEvent and reconciliation are implemented in #72 below.
-Reuse these boundaries in #73; do not build a second authorization mechanism.
+Club access uses the Subscription projection through the existing entitlement/access functions.
+`club-access.ts` separates new-work permission from existing participation, lifecycle and member
+limits. Subscription is implemented in #71 below; BillingEvent and reconciliation are implemented
+in #72 below; #73 below replaces fixture plans and adds the accepted choice/recovery behavior.
 
 ## Downgrade comparison
 
@@ -428,3 +428,85 @@ local tests and Draft PR creation do not close its post-deployment acceptance ga
   the recovery message, retry link, anonymous redirect, responsive edits and removal focus.
 - `pnpm verify` passes on Node 24.15.0 / pnpm 11.25.0, including all 782 unit tests and production
   builds. No baseline, dependency, application policy or check-coverage changes are included.
+
+## #73 implementation — 2026-11-28
+
+The owner approved the Club-choice interaction in Settings → Subscription: list active administered
+Clubs, choose one and save, with changes allowed before and after downgrade. The fresh managed
+continuation authorizes scoped implementation, commits, normal same-branch pushes and a Draft PR.
+The predecessor task is immutable history. External billing/configuration changes, secret access,
+deployment, merge and product/legal/privacy sign-off remain excluded.
+
+### Owner sandbox evidence
+
+All six transferred screenshots were read with their surrounding messages, in source order:
+
+- The initial Sandbox Subscriptions screen had no purchased subscription.
+- The Payment Link setup showed Managed Payments enabled, PickFlick Pro at €5/month, tax-exclusive,
+  quantity one, no adjustable quantity and no trial. The final options/preview were also reviewed.
+- Checkout displayed a successful sandbox subscription and €6.05 total.
+- The customer portal opened, displayed PickFlick Pro and a next billing date of 28 December 2026,
+  and offered cancellation and payment-method management.
+- After being asked to inspect the cancellation confirmation's end date without final confirmation,
+  the owner replied “Все норм”. This supports that checkpoint, not a completed cancellation/resume.
+
+Portal availability is confirmed for this test subscription. These images do not prove PickFlick's
+in-app account linkage, API cancellation/resumption parity, webhook delivery or live eligibility.
+No provider identities, customer details or authenticated URLs are copied into repository evidence.
+
+### Delivered boundaries
+
+- Existing Club access functions now read the active Admin's provider-neutral Subscription.
+  Confirmed paid time expires on every entitlement read even if reconciliation is delayed.
+  Free/Pro retain 1/5 administered Clubs, 8/16 members and 180/360-day inactivity grace. The latter
+  is a projection for #74; no inactivity worker is added.
+- `User.freeClubId` is a nullable UUID preference. Zero/one active administered Club needs no choice;
+  several require a valid active administered choice for new Sessions, past imports and invitations.
+  Existing invitation links are rechecked at acceptance. Missing/stale choices restrict new work
+  without changing history, membership, existing participation or lifecycle.
+- Choice changes use the existing Admin lock and all administered Club locks in ID order before
+  the User lock, matching deletion's Club → User order. New-work requests already lock Club.
+  Archived Clubs stay archived. Own archives include the choice; account deletion clears it.
+- Settings exposes self-only period-end cancellation and resumption through the billing adapter.
+  The existing User lock serializes checkout, cancellation, reconciliation and deletion. Replayed
+  requests re-read provider truth; changed projections, audit and mandatory billing notification
+  commit together. No payment-method API mutation is added.
+- The approved choice card reuses Select, Button and Alert. Cancellation reuses ConfirmDialog.
+  Hub/Manage Club explain Free restrictions and link to recovery. Offline, pending, error, saved,
+  cancellation and resumed states remain explicit.
+- Selection visibility keeps the current During/After rules for both plans, without role/tier bypass;
+  all Overview statistics remain available on Free and Pro. The obsolete Free-results row in
+  Roadmap contradicted its later detailed visibility rules, Architecture and regression tests, and
+  is removed without changing the established disclosure policy.
+
+### Verification and remaining acceptance
+
+- The full migration chain replays on a fresh isolated PostgreSQL database with synthetic setup;
+  shared environments are untouched. All 411 integration tests in 44 files pass, including database
+  constraints, billing lifecycle, Club limits, history/participation, archives and account deletion.
+  All seven entitlement checks also pass after inlining choice persistence into BillingService.
+- `pnpm verify` passes on Node 24.15.0 / pnpm 11.25.0: production dependency audit with zero
+  High/Critical advisories, ESLint/Stylelint, Knip, formatting, all type checks, 786 unit tests in
+  80 files, and production builds. Staged gitleaks 8.30.1 scanning and `git diff --check` pass.
+- Both real-API billing browser journeys pass in the pinned Playwright 1.63.0 image. A User without
+  Clubs buys, schedules cancellation, resumes and opens their own portal through the test provider;
+  a Free Admin changes the selected Club while preserving history and accepted participation.
+- The first full smoke/visual selection reports 267 passes and three failures without retries.
+  Two pending-invite captures differ only in the Hub's relative date, which crossed a month boundary.
+  Hub and pending-invite visual checks now fix the browser clock; their original baselines remain.
+  The existing two-client Nomination check times out after pointer interception and menu detachment;
+  its cause remains unconfirmed and its application/test behavior is unchanged.
+- All 15 focused repetitions pass without retries: five runs each of the two pending-invite captures
+  and the two-client Nomination scenario. The exact-head PR CI runs the complete affected smoke and
+  visual selections; its current result belongs to the PR checks.
+- Canonical Settings and Hub references and the implementation were inspected at 390/1440. The
+  two new choice captures and two changed Pro captures retain the plan inset, stacked/two-column
+  usage, locally scrolling history, shared chrome and cancellation region. The new choice uses
+  shared controls and ordinary card spacing. Dialog and restriction-state captures were inspected;
+  keyboard/focus, axe and offline checks pass in the billing selection. No tolerance is relaxed.
+- Temporary test dependencies and services are isolated from shared/production configuration.
+  No provider resources, credentials, permission settings, deployment or merge state are changed.
+
+Real in-app Stripe sandbox cancellation/resumption parity, exact-head hosted preview and owner
+visual acknowledgment remain unverified. This continuation does not authorize deployment or
+provider operations. Existing Phase 19 privacy/legal and #94 activation gates remain open.

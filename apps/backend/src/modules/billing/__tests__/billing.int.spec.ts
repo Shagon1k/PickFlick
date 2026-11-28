@@ -117,6 +117,106 @@ describe('BillingController', () => {
         await app.close();
     });
 
+    it('should schedule and resume cancellation once under repeated and concurrent requests', async () => {
+        await checkout();
+        const id = await complete();
+        await readSummary();
+        const paidThrough = (await account()).paidThrough;
+        const update = (shouldCancel: boolean, token = cookie) =>
+            request(
+                '/billing/cancellation',
+                'PUT',
+                { cancelAtPeriodEnd: shouldCancel, confirmation: 'CONFIRM' },
+                token,
+            );
+        const change = vi.spyOn(provider, 'setCancellation');
+        expect((await update(true, otherCookie)).status).toBe(409);
+        expect(
+            (
+                await request('/billing/cancellation', 'PUT', {
+                    cancelAtPeriodEnd: true,
+                    confirmation: 'wrong',
+                })
+            ).status,
+        ).toBe(400);
+        expect(
+            (
+                await request('/billing/cancellation', 'PUT', {
+                    cancelAtPeriodEnd: true,
+                    confirmation: 'CONFIRM',
+                    userId: otherId,
+                })
+            ).status,
+        ).toBe(400);
+        expect(
+            (
+                await request(
+                    '/billing/cancellation',
+                    'PUT',
+                    { cancelAtPeriodEnd: true, confirmation: 'CONFIRM' },
+                    '',
+                )
+            ).status,
+        ).toBe(401);
+        expect((await Promise.all([update(true), update(true)])).map((row) => row.status)).toEqual([
+            204, 204,
+        ]);
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(provider.subscriptions.get(id)?.cancelAtPeriodEnd).toBe(true);
+        expect(await account()).toMatchObject({
+            plan: 'PRO',
+            paidThrough,
+            cancelAtPeriodEnd: true,
+        });
+        expect(
+            (await Promise.all([update(false), update(false)])).map((row) => row.status),
+        ).toEqual([204, 204]);
+        expect(change).toHaveBeenCalledTimes(2);
+        expect(await account()).toMatchObject({
+            plan: 'PRO',
+            paidThrough,
+            cancelAtPeriodEnd: false,
+        });
+        const events = await prisma.billingAuditEvent.findMany({
+            where: {
+                subscriptionId: (await account()).id,
+                action: { in: ['CANCELLATION_SCHEDULED', 'SUBSCRIPTION_RESUMED'] },
+            },
+        });
+        expect(events.map((event) => event.action).sort((a, b) => a.localeCompare(b))).toEqual([
+            'CANCELLATION_SCHEDULED',
+            'SUBSCRIPTION_RESUMED',
+        ]);
+    });
+
+    it('should recover a lost cancellation response without a second provider effect', async () => {
+        await checkout();
+        const id = await complete();
+        await readSummary();
+        const update = () =>
+            request('/billing/cancellation', 'PUT', {
+                cancelAtPeriodEnd: true,
+                confirmation: 'CONFIRM',
+            });
+        const change = vi
+            .spyOn(provider, 'setCancellation')
+            .mockImplementationOnce(async (subscriptionId, customerId, willCancel) => {
+                await StubBillingProvider.prototype.setCancellation.call(
+                    provider,
+                    subscriptionId,
+                    customerId,
+                    willCancel,
+                );
+                throw new BillingProviderError();
+            });
+        expect((await update()).status).toBe(503);
+        expect((await account()).cancelAtPeriodEnd).toBe(false);
+        expect(provider.subscriptions.get(id)?.cancelAtPeriodEnd).toBe(true);
+        expect((await update()).status).toBe(204);
+        expect(change).toHaveBeenCalledTimes(1);
+        expect((await account()).cancelAtPeriodEnd).toBe(true);
+    });
+
     it('should require authentication and reject browser-selected customers, prices and return URLs', async () => {
         expect((await request('/billing', 'GET', undefined, '')).status).toBe(401);
         for (const body of [

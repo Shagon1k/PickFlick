@@ -22,7 +22,7 @@ import {
     assertAdmin,
     assertBelowAdminLimit,
     findMembership,
-    getClubAccess,
+    loadClubAccess,
     lockClub,
     recordAudit,
 } from './access/club-access.js';
@@ -50,7 +50,11 @@ export class ClubsService {
             orderBy: [{ club: { updatedAt: 'desc' } }, { joinedAt: 'asc' }],
             select: { role: true, club: true },
         });
-        return memberships.map(({ club, role }) => toClubSummary(club, role));
+        return Promise.all(
+            memberships.map(async ({ club, role }) =>
+                toClubSummary(club, role, (await getClubEntitlements(this.prisma, club.id)).tier),
+            ),
+        );
     }
 
     async getHub(userId: string, clubId: string): Promise<IClubHub> {
@@ -100,7 +104,11 @@ export class ClubsService {
                     memberships: { create: { id: randomUUID(), userId, role: 'ADMIN' } },
                 },
             });
-            return toClubSummary(club, 'ADMIN');
+            return toClubSummary(
+                club,
+                'ADMIN',
+                (await getClubEntitlements(transaction, club.id)).tier,
+            );
         });
     }
 
@@ -114,20 +122,15 @@ export class ClubsService {
                     transaction.session.count({ where: { clubId } }),
                 ]);
 
-                const access = getClubAccess(
-                    club.lifecycle,
-                    members.some((member) => member.role === 'ADMIN'),
-                    members.length,
-                    getClubEntitlements(clubId).memberLimit,
-                );
+                const { access, entitlements } = await loadClubAccess(transaction, club);
                 return {
                     access,
                     currentMembershipId: membership.id,
-                    club: toClubSummary(club, role),
+                    club: toClubSummary(club, role, entitlements.tier),
                     permissions: getClubPermissions(role, club.lifecycle, access),
                     // The same rule `delete` enforces: only a Club without Sessions goes.
                     canDelete: role === 'ADMIN' && sessionCount === 0,
-                    entitlements: getClubEntitlements(clubId),
+                    entitlements,
                     visibility: {
                         showNominationAuthorsDuring: club.showNominationAuthorsDuring,
                         showNominationAuthorsAfter: club.showNominationAuthorsAfter,

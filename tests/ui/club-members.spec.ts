@@ -263,6 +263,7 @@ for (const viewport of screenshotViewports) {
         `pending invite popover matches ${viewport.name}`,
         { tag: '@visual' },
         async ({ context, page }) => {
+            await page.clock.setFixedTime(new Date('2026-11-01T12:00:00Z'));
             await signInMock(context, `valid-hub-pending-visual-${viewport.name}`);
             await page.setViewportSize(viewport);
             await page.goto(`/clubs/${CLUB_ID}`, { waitUntil: 'load' });

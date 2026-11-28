@@ -210,7 +210,7 @@ describe('Selection outcome', () => {
     it('should apply current Club visibility to outcomes without tier or role bypass', async () => {
         const entitlement = vi
             .spyOn(tiers, 'getClubEntitlements')
-            .mockReturnValue(tiers.getTierEntitlements('PRO'));
+            .mockResolvedValue(tiers.getTierEntitlements('PRO'));
         await close();
         await complete();
         await api.prisma.club.update({
@@ -221,7 +221,7 @@ describe('Selection outcome', () => {
             ballotCount: 0,
             reason: 'NOMINATION_TIME',
         });
-        entitlement.mockReturnValue(tiers.getTierEntitlements('FREE'));
+        entitlement.mockResolvedValue(tiers.getTierEntitlements('FREE'));
         expect((await read()).selectionOutcome?.breakdown).not.toBeNull();
         await api.prisma.club.update({
             where: { id: clubId },

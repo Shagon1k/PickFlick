@@ -233,13 +233,19 @@ listed for a recipient. Existing unsafe-state privacy rules apply to both flows.
 
 Hub and Manage Club projections carry `IClubAccess` (`adminless`, `newWorkAllowed`, and restriction
 `reasons`) and role permissions. Manage Club also identifies the caller's Membership. The access
-resolver currently uses lifecycle, active administration, member count, and fixture plan limits.
+resolver uses lifecycle, active administration, member count, and the Admin's Subscription projection.
 The limits per plan are `CLUB_TIER_ENTITLEMENTS` in `@pickflick/contracts`, which the public
 pricing pages also read, so the advertised and enforced limits cannot drift.
-Phase 20 can replace entitlement input without making browser state an authorization boundary.
+Paid access requires a confirmed paid period that has not expired; the browser never grants it.
 `MEMBER_LIMIT` means excess roster size: history and existing participation stay available, and removal
 and leaving can restore capacity. At exact capacity, the invitation API still rejects new links.
-The unresolved choice among excess administered Clubs is not implemented.
+For multiple active administered Clubs on Free, `User.freeClubId` selects the only Club eligible
+for new work. No selection is needed for zero/one. The server rechecks active administration and
+lifecycle; a missing, foreign or archived choice grants nothing. `FREE_CLUB_SELECTION` explains
+the restriction in Hub and Manage Club. Selection takes the existing Admin advisory lock, then
+all administered Club locks in ID order, then the User lock, matching deletion's Club → User
+order. Sessions, past imports and invitation acceptance already take the Club lock, so a choice
+change cannot race their authorization. Neither selection nor renewal changes Club lifecycle.
 
 Session persistence, live creation, editing/cancellation, member-only joining, Nomination,
 deadlines and Selection outcomes are Active. Manual Watching → Rating, Session Rating submission and completion are Active.
@@ -416,10 +422,23 @@ Successful reconciliation schedules the next check in 15 minutes. Persisted fail
 processing lag/backlog and mismatch-repair logs support operation and retry; see the
 [environment reference](_docs/environment.md#billing-webhook-operations).
 
-Subscription-derived Club enforcement remains #73. The existing Club access/entitlement functions
-continue to enforce limits. Sandbox destination registration and real signed delivery remain
-unverified under #72; its test fixtures are synthetic. Actual sandbox
-checkout/tax/anchor/portal checks and exact-SHA hosted owner review remain unverified.
+`PUT /billing/free-club` accepts only an active Club administered by the caller. Its UUID is a
+revalidated preference, not an authorization relation; account deletion clears it and own archives
+include it. The existing Club access/entitlement functions enforce Free/Pro limits, with 180/360-day
+inactivity grace projected for #74. Automatic inactivity archiving is not implemented. Current
+During/After visibility rules and all Overview statistics remain available on both plans.
+
+`PUT /billing/cancellation` accepts `{ cancelAtPeriodEnd, confirmation: "CONFIRM" }` for the
+caller's subscription. The User lock serializes it with checkout, reconciliation and deletion.
+The adapter rechecks ownership/current state and updates only period-end cancellation. Replays
+reuse provider truth; changes persist the projection, billing audit and notification atomically.
+Payment methods and billing details remain hosted. Sandbox portal availability is owner-evidenced
+on 2026-11-28; actual in-app cancellation/resume provider parity is still unverified.
+
+Sandbox destination registration and real signed delivery remain
+unverified under #72; its test fixtures are synthetic. Owner-created Payment Link checkout and portal opening are
+recorded in the Phase 20 reference. App-linked sandbox checkout/tax/anchor and cancellation/resume
+parity, plus exact-SHA hosted owner review, remain unverified.
 Support/descriptor configuration, live activation and eligibility remain #94 gates.
 
 ## 5. Cross-cutting contracts

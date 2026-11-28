@@ -333,7 +333,7 @@ is vulnerability-free.
 ## Billing
 
 Billing actions require the authenticated account and reject Customer, Subscription, price and
-redirect selectors from the browser. The server serializes checkout and account deletion on the
+redirect selectors from the browser. The server serializes checkout, period-end cancellation/resumption and account deletion on the
 User row. Paid status comes from the configured offer and provider invoice period; success/cancel
 query parameters never grant access. Provider URLs are restricted to HTTPS Stripe/Link domains.
 Invoice pagination checks cursor ownership before requesting the next page. Responses use private,
@@ -347,8 +347,10 @@ Invalid signatures cannot insert ledger records. The signature header is redacte
 payloads and provider error bodies are not persisted. The public route acknowledges only after the
 unique event receipt is stored. Workers fetch current provider truth and commit projection, audit and
 notification effects together; retries and reordered events cannot incrementally grant paid access.
-Sandbox registration and real signed-delivery evidence remain open under #72. Club entitlement
-replacement remains #73. See the [billing boundary](../ARCHITECTURE.md#billing-boundary-partial).
+Sandbox registration and real signed-delivery evidence remain open under #72. Club access uses
+the Admin's stored subscription and paid-through expiry, independent of browser state. Choosing
+a Free Club requires active administration and serializes with new-work checks; it never grants
+membership, extra seats or automatic reactivation. See the [billing boundary](../ARCHITECTURE.md#billing-boundary-partial).
 
 ## Infrastructure
 

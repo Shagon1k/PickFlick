@@ -14,8 +14,9 @@ export function settingsProjection(
     const isAdmin = role === 'ADMIN';
     const isAdminless = token?.includes('adminless') ?? false;
     const isOverLimit = token?.includes('over-limit') ?? false;
+    const shouldSelectClub = token?.includes('free-choice') ?? false;
     const isActive = lifecycle === 'ACTIVE';
-    const isNewWorkAllowed = isActive && !isAdminless && !isOverLimit;
+    const isNewWorkAllowed = isActive && !isAdminless && !isOverLimit && !shouldSelectClub;
     return {
         currentMembershipId: (
             {
@@ -32,6 +33,7 @@ export function settingsProjection(
                 ...(isActive ? [] : (['ARCHIVED'] as const)),
                 ...(isAdminless ? (['ADMINLESS'] as const) : []),
                 ...(isOverLimit ? (['MEMBER_LIMIT'] as const) : []),
+                ...(shouldSelectClub ? (['FREE_CLUB_SELECTION'] as const) : []),
             ] satisfies IClubAccess['reasons'],
         },
         club: {
@@ -63,6 +65,7 @@ export function settingsProjection(
             tier: 'FREE',
             adminClubLimit: 1,
             memberLimit: 8,
+            inactivityGraceDays: 180,
         },
         visibility: {
             showNominationAuthorsDuring: true,

@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
 
-import { type IClubSummary, selectionScaleMinSchema, type TClubRole } from '@pickflick/contracts';
-
-import { getClubEntitlements } from './access/club-tiers.js';
+import {
+    type IClubSummary,
+    selectionScaleMinSchema,
+    type TClubRole,
+    type TClubTier,
+} from '@pickflick/contracts';
 
 const AVATAR_VERSION_LENGTH = 16;
 
@@ -17,7 +20,7 @@ interface IClubRow {
     selectionScaleMax: number;
 }
 
-export function toClubSummary(club: IClubRow, role: TClubRole): IClubSummary {
+export function toClubSummary(club: IClubRow, role: TClubRole, tier: TClubTier): IClubSummary {
     return {
         id: club.id,
         name: club.name,
@@ -37,6 +40,6 @@ export function toClubSummary(club: IClubRow, role: TClubRole): IClubSummary {
         membershipRole: role,
         selectionScaleMin: selectionScaleMinSchema.parse(club.selectionScaleMin),
         selectionScaleMax: club.selectionScaleMax,
-        tier: getClubEntitlements(club.id).tier,
+        tier,
     };
 }

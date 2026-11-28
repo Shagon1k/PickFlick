@@ -3,7 +3,7 @@ import type { IClubAccess, TClubLifecycle } from '@pickflick/contracts';
 import type { Prisma } from '@pickflick/database';
 
 import { recordAuditNotifications } from '../../notifications/notification-producers.js';
-import { getClubEntitlements, getTierEntitlements } from './club-tiers.js';
+import { getClubEntitlements, getUserEntitlements, needsFreeClubSelection } from './club-tiers.js';
 
 const clubColumns = {
     id: true,
@@ -111,7 +111,7 @@ export function countActiveMembers(database: Prisma.TransactionClient, clubId: s
 export async function loadClubAccess(
     database: Prisma.TransactionClient,
     club: { id: string; lifecycle: TClubLifecycle },
-): Promise<{ access: IClubAccess; memberCount: number }> {
+) {
     const [admin, memberCount] = await Promise.all([
         database.membership.findFirst({
             where: { clubId: club.id, role: 'ADMIN', status: 'ACTIVE' },
@@ -119,17 +119,28 @@ export async function loadClubAccess(
         }),
         countActiveMembers(database, club.id),
     ]);
-    const { memberLimit } = getClubEntitlements(club.id);
-    return {
-        access: getClubAccess(club.lifecycle, Boolean(admin), memberCount, memberLimit),
+    const entitlements = await getClubEntitlements(database, club.id);
+    const shouldSelect = await needsFreeClubSelection(database, club.id, entitlements.tier);
+    const access = getClubAccess(
+        club.lifecycle,
+        Boolean(admin),
         memberCount,
+        entitlements.memberLimit,
+    );
+    if (shouldSelect) {
+        access.reasons.push('FREE_CLUB_SELECTION');
+        access.newWorkAllowed = false;
+    }
+    return {
+        access,
+        memberCount,
+        entitlements,
     };
 }
 
 /**
  * The administered-Club limit belongs to the Admin, so creation and reactivation count the same way.
  * Callers take the `club-admin:<userId>` lock first so concurrent requests count each other.
- * shortcut: every Admin is on the Free limit until billing (Phase 20) gives Users a plan.
  */
 export async function assertBelowAdminLimit(
     transaction: Prisma.TransactionClient,
@@ -143,7 +154,7 @@ export async function assertBelowAdminLimit(
             club: { lifecycle: 'ACTIVE', deletedAt: null },
         },
     });
-    if (administered >= getTierEntitlements('FREE').adminClubLimit) {
+    if (administered >= (await getUserEntitlements(transaction, userId)).adminClubLimit) {
         throw new ConflictException({ reason: 'ADMIN_CLUB_LIMIT_REACHED' });
     }
 }

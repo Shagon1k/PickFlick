@@ -81,6 +81,38 @@ describe('StripeBillingProvider', () => {
         await expect(provider.fetchPaymentCustomer('ch_fixture')).resolves.toBeNull();
     });
 
+    it('should update only period-end cancellation and reuse provider truth on replay', async () => {
+        respond(subscription);
+        respond({ ...subscription, cancel_at_period_end: false });
+        await expect(
+            provider.setCancellation('subscription_fixture', 'customer_own', false),
+        ).resolves.toMatchObject({ cancelAtPeriodEnd: false });
+        const init = fetch.mock.calls[1]![1]!;
+        expect(
+            Object.fromEntries(new URLSearchParams(typeof init.body === 'string' ? init.body : '')),
+        ).toEqual({
+            cancel_at_period_end: 'false',
+            'expand[0]': 'latest_invoice',
+        });
+        respond({ ...subscription, cancel_at_period_end: false });
+        await provider.setCancellation('subscription_fixture', 'customer_own', false);
+        expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it('should reject foreign, ended and wrong-offer subscriptions before scheduling cancellation', async () => {
+        for (const changed of [
+            { ...subscription, customer: 'customer_other' },
+            { ...subscription, status: 'canceled' },
+            { ...subscription, items: { data: [{ ...subscription.items.data[0]!, quantity: 2 }] } },
+        ]) {
+            respond(changed);
+            await expect(
+                provider.setCancellation('subscription_fixture', 'customer_own', true),
+            ).rejects.toMatchObject({ reason: 'BILLING_INVALID_DATA' });
+        }
+        expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
     it('should create the exact Managed Payments offer without tax, method, trial or anchor overrides', async () => {
         respond(price);
         respond(checkout);

@@ -2,10 +2,12 @@
 
 import {
     billingHistoryQuerySchema,
+    freeClubSelectionSchema,
     HTTP_STATUS,
     type IBillingHistory,
     type IBillingRedirect,
     type IBillingSummary,
+    subscriptionCancellationSchema,
 } from '@pickflick/contracts';
 
 import {
@@ -13,6 +15,8 @@ import {
     createBillingPortal,
     getBilling,
     getBillingHistory,
+    selectFreeClub,
+    setSubscriptionCancellation,
 } from '#api/billing.server';
 import { getFailureMessage } from '#lib/action-failure';
 
@@ -36,6 +40,9 @@ async function perform<TData>(operation: () => Promise<TData>): Promise<TResult<
                         'Checkout changed while this request was running. Refresh its status and try again.',
                     CHECKOUT_PENDING:
                         'Your payment is still being confirmed. Refresh its status before trying again.',
+                    CLUB_ARCHIVED: 'This Club is archived. Choose an active Club.',
+                    SUBSCRIPTION_UNAVAILABLE:
+                        'This subscription cannot be changed. Refresh its status.',
                 },
                 statuses: [
                     [
@@ -64,4 +71,25 @@ export async function readBillingHistory(cursor: unknown): Promise<TResult<IBill
     if (!parsed.success)
         return { ok: false, message: 'This invoice page is invalid. Refresh billing history.' };
     return perform(() => getBillingHistory(parsed.data.cursor));
+}
+
+export async function saveFreeClub(input: unknown): Promise<TResult<string>> {
+    const parsed = freeClubSelectionSchema.safeParse(input);
+    if (!parsed.success)
+        return { ok: false, message: 'Choose an active Club that you administer.' };
+    return perform(async () => {
+        await selectFreeClub(parsed.data.clubId);
+        return parsed.data.clubId;
+    });
+}
+
+export async function changeSubscriptionCancellation(
+    input: unknown,
+): Promise<TResult<IBillingSummary>> {
+    const parsed = subscriptionCancellationSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, message: 'Confirm the subscription change.' };
+    return perform(async () => {
+        await setSubscriptionCancellation(parsed.data);
+        return getBilling();
+    });
 }

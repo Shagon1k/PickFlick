@@ -5,11 +5,25 @@ import type {
     IBillingOffer,
     IBillingRedirect,
     IBillingSummary,
+    TSubscriptionCancellation,
 } from '@pickflick/contracts';
 
 import { requestApi } from '#lib/api.server';
 
 const BILLING_TIMEOUT_MS = 40_000;
+
+export const selectFreeClub = (clubId: string) =>
+    requestApi<void>('/billing/free-club', {
+        method: 'PUT',
+        json: { clubId },
+        timeoutMs: BILLING_TIMEOUT_MS,
+    });
+export const setSubscriptionCancellation = (input: TSubscriptionCancellation) =>
+    requestApi<void>('/billing/cancellation', {
+        method: 'PUT',
+        json: input,
+        timeoutMs: BILLING_TIMEOUT_MS,
+    });
 
 export const getBillingOffer = () => requestApi<IBillingOffer>('/billing/offer');
 export const getBilling = () =>

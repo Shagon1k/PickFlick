@@ -86,6 +86,7 @@ export class AccountDeletionService {
                     avatarObjectKey: null,
                     isAvatarRemoved: true,
                     appearance: {},
+                    freeClubId: null,
                     locale: 'en',
                     appRole: 'USER',
                 },

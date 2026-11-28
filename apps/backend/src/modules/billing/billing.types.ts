@@ -57,6 +57,11 @@ export interface IBillingProvider {
     createPortalSession(customerId: string, returnUrl: string): Promise<string>;
     listInvoices(customerId: string, cursor?: string): Promise<IBillingHistory>;
     cancelSubscription(id: string, customerId: string): Promise<ISubscriptionSnapshot>;
+    setCancellation(
+        id: string,
+        customerId: string,
+        cancelAtPeriodEnd: boolean,
+    ): Promise<ISubscriptionSnapshot>;
 }
 
 export class BillingProviderError extends Error {

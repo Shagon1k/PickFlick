@@ -41,6 +41,7 @@ describe('Nominations', () => {
     });
     beforeEach(async () => {
         clubId = randomUUID();
+        await api.prisma.user.update({ where: { id: admin }, data: { freeClubId: clubId } });
         sessionId = randomUUID();
         await api.prisma.club.create({ data: { id: clubId, name: 'Nomination Club' } });
         const adminMembershipId = await addMember(api.prisma, clubId, admin, 'ADMIN');

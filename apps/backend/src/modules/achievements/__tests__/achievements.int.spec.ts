@@ -146,6 +146,10 @@ describe('Achievements API', () => {
             },
         });
         const currentId = await addMember(api.prisma, historicalClubId, users[0]!, 'ADMIN');
+        await api.prisma.user.update({
+            where: { id: users[0] },
+            data: { freeClubId: historicalClubId },
+        });
         await api.prisma.membership.update({
             where: { id: currentId },
             data: { joinedAt: new Date('2022-01-01') },

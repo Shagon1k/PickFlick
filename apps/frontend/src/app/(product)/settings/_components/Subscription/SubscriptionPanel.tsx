@@ -11,6 +11,8 @@ import { getOfflineMessage } from '#lib/offline';
 import { refreshSubscription } from '../../billing-actions';
 import BillingHistory from './BillingHistory';
 import CurrentPlan from './CurrentPlan';
+import FreeClubChoice from './FreeClubChoice';
+import SubscriptionCancellation from './SubscriptionCancellation';
 import styles from './SubscriptionPanel.module.scss';
 import SubscriptionUsage from './SubscriptionUsage';
 
@@ -72,6 +74,12 @@ export default function SubscriptionPanel({
             {notice ? <Alert tone="warning">{notice}</Alert> : null}
             <CurrentPlan summary={summary} isPending={isPending} onRefresh={handleRefresh} />
             <SubscriptionUsage summary={summary} />
+            <FreeClubChoice
+                summary={summary}
+                onSave={(clubId) =>
+                    setSummary((current) => current && { ...current, freeClubId: clubId })
+                }
+            />
             <BillingHistory
                 key={historyVersion}
                 isEnabled={summary.isEnabled}
@@ -88,22 +96,13 @@ export default function SubscriptionPanel({
                     Open billing portal
                 </BillingButton>
             </section>
-            {summary.status && summary.status !== 'ENDED' ? (
-                <section aria-labelledby="cancel-subscription-title" className={styles.danger}>
-                    <h2 id="cancel-subscription-title">Cancel subscription</h2>
-                    <p>
-                        Cancel in the billing portal at the end of the paid period. Your Club and
-                        Session history stays in place. Plan and quantity changes are not offered.
-                    </p>
-                    <BillingButton
-                        action="portal"
-                        isDanger
-                        isEnabled={summary.isEnabled && summary.hasCustomer}
-                    >
-                        Manage cancellation in portal
-                    </BillingButton>
-                </section>
-            ) : null}
+            <SubscriptionCancellation
+                summary={summary}
+                onChange={(updated) => {
+                    setSummary(updated);
+                    setHistoryVersion((previous) => previous + 1);
+                }}
+            />
         </div>
     );
 }

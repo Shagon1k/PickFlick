@@ -25,6 +25,7 @@ describe('Watching', () => {
     });
     beforeEach(async () => {
         clubId = randomUUID();
+        await api.prisma.user.update({ where: { id: users[0] }, data: { freeClubId: clubId } });
         await api.prisma.club.create({ data: { id: clubId, name: 'Watching Club' } });
         const memberships = [];
         for (const [index, role] of (['ADMIN', 'MODERATOR', 'MEMBER'] as const).entries()) {
