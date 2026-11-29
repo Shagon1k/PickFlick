@@ -4,6 +4,7 @@ import type { IClubSettings } from '@pickflick/contracts';
 
 import {
     addMember,
+    createSession,
     createUser,
     type ITestApi,
     startTestApi,
@@ -149,6 +150,107 @@ describe('Subscription-derived Club access', () => {
         await api.prisma.club.update({ where: { id: second }, data: { lifecycle: 'ARCHIVED' } });
         expect((await select(second)).status).toBe(409);
         expect((await read(first)).access.newWorkAllowed).toBe(true);
+    });
+    it('should advance and finish existing Sessions after deselection while blocking new work', async () => {
+        const first = await club();
+        const second = await club();
+        await select(first);
+        const memberId = await addMember(api.prisma, first, peer);
+        const session = await createSession(api.prisma, first, {
+            type: 'PRE_SELECTED',
+            phase: 'WATCHING',
+            movieId,
+        });
+        const admin = await api.prisma.membership.findFirstOrThrow({
+            where: { clubId: first, userId: owner },
+        });
+        await api.prisma.sessionParticipant.createMany({
+            data: [memberId, admin.id].map((membershipId) => ({
+                sessionId: session.id,
+                clubId: first,
+                membershipId,
+                status: 'ACCEPTED',
+            })),
+        });
+        await select(second);
+        expect((await read(first)).permissions.manageSessions).toBe(false);
+        expect((await create(first)).status).toBe(409);
+        expect((await past(first)).status).toBe(409);
+        expect((await invite(first)).status).toBe(409);
+        const details = await api.expectStatus(200, `/sessions/${session.id}`, { userId: owner });
+        expect(await details.json()).toMatchObject({ canManage: true });
+        const roster = await api.expectStatus(200, `/sessions/${session.id}/roster`, {
+            userId: owner,
+        });
+        expect(await roster.json()).toMatchObject({
+            canManage: true,
+            participants: expect.arrayContaining([
+                expect.objectContaining({ membershipId: memberId, canRemove: true }),
+            ]),
+        });
+        await api.expectStatus(403, `/sessions/${session.id}/rating/open`, {
+            userId: peer,
+            method: 'POST',
+            json: { phaseVersion: 1, confirmation: 'OPEN' },
+        });
+        await api.expectStatus(201, `/sessions/${session.id}/rating/open`, {
+            userId: owner,
+            method: 'POST',
+            json: { phaseVersion: 1, confirmation: 'OPEN' },
+        });
+        await api.expectStatus(201, `/sessions/${session.id}/rating`, {
+            userId: peer,
+            method: 'POST',
+            json: { score: 8 },
+        });
+        await api.expectStatus(201, `/sessions/${session.id}/rating/close`, {
+            userId: owner,
+            method: 'POST',
+            json: { phaseVersion: 2, confirmation: 'CLOSE' },
+        });
+        expect(await api.prisma.session.findUnique({ where: { id: session.id } })).toMatchObject({
+            phase: 'COMPLETED',
+        });
+        expect(
+            await api.prisma.sessionRating.findMany({ where: { sessionId: session.id } }),
+        ).toMatchObject([{ score: 8 }]);
+    });
+    it('should load and save the caller’s local Club choice while subscription billing is disabled', async () => {
+        const first = await club();
+        const second = await club();
+        await api.prisma.subscription.create({
+            data: {
+                userId: owner,
+                status: 'ENDED',
+                plan: 'FREE',
+                paidThrough: new Date(0),
+                providerCustomerId: `customer_${owner}`,
+                providerSubscriptionId: `subscription_${owner}`,
+            },
+        });
+        await api.expectStatus(503, '/billing', { userId: owner });
+        const local = await api.expectStatus(200, '/billing/free-club', { userId: owner });
+        expect(await local.json()).toMatchObject({
+            plan: 'FREE',
+            freeClubId: null,
+            usage: {
+                administeredClubs: 2,
+                clubs: expect.arrayContaining([
+                    expect.objectContaining({ id: first }),
+                    expect.objectContaining({ id: second }),
+                ]),
+            },
+        });
+        expect((await select(second)).status).toBe(204);
+        const saved = await api.expectStatus(200, '/billing/free-club', { userId: owner });
+        expect(await saved.json()).toMatchObject({ freeClubId: second });
+        const other = await api.expectStatus(200, '/billing/free-club', { userId: peer });
+        expect(await other.json()).toMatchObject({
+            freeClubId: null,
+            usage: { administeredClubs: 0, clubs: [] },
+        });
+        await api.expectStatus(401, '/billing/free-club');
+        expect((await read(second)).access.newWorkAllowed).toBe(true);
     });
     it('should reject Members, Moderators, App Admins, foreign Clubs and invalid input', async () => {
         const id = await club();

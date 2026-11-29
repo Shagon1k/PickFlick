@@ -35,6 +35,8 @@ export interface IBillingSummary extends IBillingOffer {
     };
 }
 
+export type TFreeClubChoice = Pick<IBillingSummary, 'plan' | 'freeClubId' | 'usage'>;
+
 export interface IBillingRedirect {
     url: string;
 }

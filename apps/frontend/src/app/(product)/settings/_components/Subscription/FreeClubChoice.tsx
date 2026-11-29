@@ -1,6 +1,6 @@
 'use client';
 
-import type { IBillingSummary } from '@pickflick/contracts';
+import type { TFreeClubChoice } from '@pickflick/contracts';
 import { useState, useTransition } from 'react';
 
 import Alert from '#components/ui/Alert/Alert';
@@ -15,7 +15,7 @@ export default function FreeClubChoice({
     summary,
     onSave,
 }: {
-    summary: IBillingSummary;
+    summary: TFreeClubChoice;
     onSave: (clubId: string) => void;
 }) {
     const clubs = summary.usage.clubs;

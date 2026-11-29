@@ -5,6 +5,7 @@ import type {
     IBillingOffer,
     IBillingRedirect,
     IBillingSummary,
+    TFreeClubChoice,
     TSubscriptionCancellation,
 } from '@pickflick/contracts';
 
@@ -12,6 +13,7 @@ import { requestApi } from '#lib/api.server';
 
 const BILLING_TIMEOUT_MS = 40_000;
 
+export const getFreeClubChoice = () => requestApi<TFreeClubChoice>('/billing/free-club');
 export const selectFreeClub = (clubId: string) =>
     requestApi<void>('/billing/free-club', {
         method: 'PUT',

@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { TRuntimeEnvironment } from '@pickflick/config/environment';
-import type { IBillingSummary } from '@pickflick/contracts';
+import type { IBillingSummary, TFreeClubChoice } from '@pickflick/contracts';
 import type { Prisma } from '@pickflick/database';
 
 import { RUNTIME_ENVIRONMENT } from '../../config/runtime.module.js';
@@ -53,6 +53,21 @@ export class BillingService {
             this.assertEnabled();
             return refreshBilling(tx, current, this.provider);
         }, BILLING_TRANSACTION);
+        return {
+            ...(await this.getFreeClubChoice(userId)),
+            ...this.getOffer(),
+            plan: getSubscriptionPlan(account),
+            status: account?.status ?? null,
+            periodStart: account?.periodStart?.toISOString() ?? null,
+            periodEnd: account?.periodEnd?.toISOString() ?? null,
+            paidThrough: account?.paidThrough?.toISOString() ?? null,
+            cancelAtPeriodEnd: account?.cancelAtPeriodEnd ?? false,
+            hasCustomer: Boolean(account?.providerCustomerId),
+            hasCheckout: Boolean(account?.checkoutRequestId),
+        };
+    }
+
+    async getFreeClubChoice(userId: string): Promise<TFreeClubChoice> {
         const memberships = await this.prisma.membership.findMany({
             where: {
                 userId,
@@ -71,22 +86,13 @@ export class BillingService {
             },
             orderBy: { clubId: 'asc' },
         });
+        const user = await this.prisma.user.findUniqueOrThrow({
+            where: { id: userId },
+            select: { freeClubId: true, subscription: true },
+        });
         return {
-            ...this.getOffer(),
-            plan: getSubscriptionPlan(account),
-            freeClubId: (
-                await this.prisma.user.findUniqueOrThrow({
-                    where: { id: userId },
-                    select: { freeClubId: true },
-                })
-            ).freeClubId,
-            status: account?.status ?? null,
-            periodStart: account?.periodStart?.toISOString() ?? null,
-            periodEnd: account?.periodEnd?.toISOString() ?? null,
-            paidThrough: account?.paidThrough?.toISOString() ?? null,
-            cancelAtPeriodEnd: account?.cancelAtPeriodEnd ?? false,
-            hasCustomer: Boolean(account?.providerCustomerId),
-            hasCheckout: Boolean(account?.checkoutRequestId),
+            plan: getSubscriptionPlan(user.subscription),
+            freeClubId: user.freeClubId,
             usage: {
                 administeredClubs: memberships.length,
                 clubs: memberships.map(({ club }) => ({

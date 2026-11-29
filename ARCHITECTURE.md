@@ -422,9 +422,13 @@ Successful reconciliation schedules the next check in 15 minutes. Persisted fail
 processing lag/backlog and mismatch-repair logs support operation and retry; see the
 [environment reference](_docs/environment.md#billing-webhook-operations).
 
+`GET /billing/free-club` reads the caller’s local plan projection, active administered Clubs and
+choice without contacting the provider, so recovery survives billing outages or disabled billing.
 `PUT /billing/free-club` accepts only an active Club administered by the caller. Its UUID is a
 revalidated preference, not an authorization relation; account deletion clears it and own archives
-include it. The existing Club access/entitlement functions enforce Free/Pro limits, with 180/360-day
+include it. Free Club selection gates new Sessions, past imports and invitations; existing Session
+management keeps its role, lifecycle, Admin and member-limit checks without requiring selection.
+The existing Club access/entitlement functions enforce Free/Pro limits, with 180/360-day
 inactivity grace projected for #74. Automatic inactivity archiving is not implemented. Current
 During/After visibility rules and all Overview statistics remain available on both plans.
 

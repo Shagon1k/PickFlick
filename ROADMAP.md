@@ -435,6 +435,8 @@ again, while their other metadata remains usable. Silent Era requires a known re
 - A missing or invalid choice among multiple active administered Clubs blocks new Sessions, past
   Session imports and invitations until selection. The selected Club still needs to fit the Free
   member limit: more than eight blocks new work; exactly eight blocks invitations, not Sessions.
+  Free Club deselection preserves operations on existing Sessions, including Watching → Rating,
+  closing Rating, cancellation and participant removal, under their existing checks.
   Member removal, leaving and archiving remain available under their normal role/lifecycle checks.
 - Changing the selected Club must preserve at most one Club eligible for new work. Neither
   selection nor restoring paid Pro automatically reactivates archived Clubs. Paid Pro otherwise

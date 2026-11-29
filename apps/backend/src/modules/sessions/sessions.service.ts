@@ -18,7 +18,13 @@ import { Transactions } from '../notifications/transactions.js';
 import { NominationsService } from './nominations/nominations.service.js';
 import { RatingService } from './rating/rating.service.js';
 import { SelectionService } from './selection/selection.service.js';
-import { assertManager, assertOpen, canManage, recordSessionAction } from './session-access.js';
+import {
+    assertCanCreateSession,
+    assertManager,
+    assertOpen,
+    canManage,
+    recordSessionAction,
+} from './session-access.js';
 import { lockSessionForMember } from './session-lock.js';
 import { publishProgress } from './session-progress.js';
 
@@ -97,7 +103,7 @@ export class SessionsService {
             await this.transactions.write(async (transaction) => {
                 await lockClub(transaction, clubId);
                 const membership = await findMembership(transaction, userId, clubId);
-                await assertManager(transaction, membership);
+                await assertCanCreateSession(transaction, membership);
                 validateDeadline(input.deadlineAt);
                 validateSchedule(input.scheduledAt, input.deadlineAt);
                 const blocking = await transaction.session.findFirst({

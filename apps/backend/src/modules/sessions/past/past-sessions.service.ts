@@ -4,7 +4,7 @@ import { snapshotSessionSettings } from '@pickflick/database';
 
 import { PrismaService } from '../../../database/prisma.service.js';
 import { findMembership, lockClub } from '../../clubs/access/club-access.js';
-import { assertManager, recordSessionAction } from '../session-access.js';
+import { assertCanCreateSession, recordSessionAction } from '../session-access.js';
 import {
     assertPastNominators,
     assertPastSelectionRange,
@@ -19,7 +19,7 @@ export class PastSessionsService {
     async listMembers(userId: string, clubId: string): Promise<TPastSessionMembers> {
         return this.prisma.$transaction(async (tx) => {
             const actor = await findMembership(tx, userId, clubId);
-            await assertManager(tx, actor);
+            await assertCanCreateSession(tx, actor);
             const members = await tx.membership.findMany({
                 where: { clubId },
                 select: { id: true, status: true, user: { select: { displayName: true } } },
@@ -39,7 +39,7 @@ export class PastSessionsService {
         await this.prisma.$transaction(async (tx) => {
             await lockClub(tx, clubId);
             const actor = await findMembership(tx, userId, clubId);
-            await assertManager(tx, actor);
+            await assertCanCreateSession(tx, actor);
             // A Completed Session cannot be removed, so a retry after a lost response returns
             // the Session it already created instead of logging the screening twice.
             const existing = await tx.session.findUnique({

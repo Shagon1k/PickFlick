@@ -7,7 +7,8 @@ import type {
 
 /**
  * What the member may do. Pages use these flags to choose controls, and services enforce the same
- * flags: `manageSessions` is the Session management rule. Loosening one loosens the server too.
+ * flags: `manageSessions` gates new Sessions and past imports. Existing Session operations
+ * separately preserve management after a Free Club choice changes.
  */
 export function getClubPermissions(
     role: TClubRole,

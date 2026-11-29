@@ -3,8 +3,12 @@ import { type ISessionRoster, isOpenSessionPhase } from '@pickflick/contracts';
 import type { Prisma } from '@pickflick/database';
 
 import { findMembership, loadClubAccess } from '../../clubs/access/club-access.js';
-import { getClubPermissions } from '../../clubs/access/club-permissions.js';
-import { canJoinSession, canRemoveParticipant, getOwnStatus } from '../session-access.js';
+import {
+    canJoinSession,
+    canManageExistingSession,
+    canRemoveParticipant,
+    getOwnStatus,
+} from '../session-access.js';
 
 export async function readRoster(
     tx: Prisma.TransactionClient,
@@ -16,10 +20,7 @@ export async function readRoster(
     const membership = await findMembership(tx, userId, session.clubId);
     const isOpen = isOpenSessionPhase(session.phase);
     const { access, memberCount } = await loadClubAccess(tx, membership.club);
-    // One rule decides every roster control: invite, revoke, and remove.
-    const isManager =
-        isOpen &&
-        getClubPermissions(membership.role, membership.club.lifecycle, access).manageSessions;
+    const isManager = isOpen && canManageExistingSession(membership, access);
     const participants = await tx.sessionParticipant.findMany({
         where: { sessionId },
         orderBy: { createdAt: 'asc' },

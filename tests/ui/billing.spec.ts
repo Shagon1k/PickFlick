@@ -146,6 +146,28 @@ test(
     },
 );
 
+for (const failure of ['timeout', 'disabled']) {
+    test(
+        `Free Club choice survives a billing ${failure}`,
+        { tag: '@smoke' },
+        async ({ page, context }) => {
+            await signInMock(context, `valid-billing-choice-outage-${failure}`);
+            await page.goto('/settings?tab=subscription');
+            const unavailable = page.getByRole('region', { name: 'Subscription unavailable' });
+            const choice = page.getByRole('region', { name: 'Your Club on Free' });
+            await expect(unavailable).toBeVisible();
+            await choice.getByRole('combobox', { name: 'Club to use on Free' }).click();
+            await page.getByRole('option', { name: 'Sunday Cinema' }).click();
+            await choice.getByRole('button', { name: 'Save Club choice' }).click();
+            await expect(choice.getByRole('status')).toHaveText('Saved Club: Sunday Cinema.');
+            await page.reload();
+            await expect(unavailable).toBeVisible();
+            await expect(choice.getByRole('status')).toHaveText('Saved Club: Sunday Cinema.');
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        },
+    );
+}
+
 test(
     'Paid plan shows period-end cancellation, invoices and provider failures',
     { tag: '@smoke' },

@@ -1,6 +1,6 @@
 'use client';
 
-import { type IBillingSummary } from '@pickflick/contracts';
+import { type IBillingSummary, type TFreeClubChoice } from '@pickflick/contracts';
 import { useState, useTransition } from 'react';
 
 import BillingButton from '#components/billing/BillingButton/BillingButton';
@@ -32,12 +32,15 @@ function getNotice(summary: IBillingSummary, checkout?: string) {
 
 export default function SubscriptionPanel({
     initial,
+    initialChoice,
     checkout,
 }: {
     initial: IBillingSummary | null;
+    initialChoice: TFreeClubChoice | null;
     checkout?: string;
 }) {
     const [summary, setSummary] = useState(initial);
+    const [choice, setChoice] = useState(initialChoice);
     const [historyVersion, setHistoryVersion] = useState(0);
     const [message, setMessage] = useState('');
     const [isPending, startTransition] = useTransition();
@@ -50,22 +53,40 @@ export default function SubscriptionPanel({
                 const result = await refreshSubscription();
                 if (!result.ok) return setMessage(result.message);
                 setSummary(result.data);
+                setChoice(result.data);
                 setHistoryVersion((previous) => previous + 1);
             } catch {
                 setMessage('Subscription status could not be refreshed. Try again.');
             }
         });
     }
+    const choiceControl = choice ? (
+        <FreeClubChoice
+            summary={choice}
+            onSave={(clubId) =>
+                setChoice((current) => current && { ...current, freeClubId: clubId })
+            }
+        />
+    ) : (
+        <Alert tone="danger">
+            Your Club choice could not be loaded. Reload Settings to try again.
+        </Alert>
+    );
     if (!summary)
         return (
-            <section aria-label="Subscription unavailable" className={styles.card}>
-                <h2>Subscription unavailable</h2>
-                <p>Your plan could not be confirmed. Refresh before starting another purchase.</p>
-                <Button loading={isPending} onClick={handleRefresh}>
-                    Refresh subscription status
-                </Button>
-                {message ? <Alert tone="danger">{message}</Alert> : null}
-            </section>
+            <div className={styles.subscription}>
+                <section aria-label="Subscription unavailable" className={styles.card}>
+                    <h2>Subscription unavailable</h2>
+                    <p>
+                        Your plan could not be confirmed. Refresh before starting another purchase.
+                    </p>
+                    <Button loading={isPending} onClick={handleRefresh}>
+                        Refresh subscription status
+                    </Button>
+                    {message ? <Alert tone="danger">{message}</Alert> : null}
+                </section>
+                {choiceControl}
+            </div>
         );
     const notice = getNotice(summary, checkout);
     return (
@@ -74,12 +95,7 @@ export default function SubscriptionPanel({
             {notice ? <Alert tone="warning">{notice}</Alert> : null}
             <CurrentPlan summary={summary} isPending={isPending} onRefresh={handleRefresh} />
             <SubscriptionUsage summary={summary} />
-            <FreeClubChoice
-                summary={summary}
-                onSave={(clubId) =>
-                    setSummary((current) => current && { ...current, freeClubId: clubId })
-                }
-            />
+            {choiceControl}
             <BillingHistory
                 key={historyVersion}
                 isEnabled={summary.isEnabled}
@@ -100,6 +116,7 @@ export default function SubscriptionPanel({
                 summary={summary}
                 onChange={(updated) => {
                     setSummary(updated);
+                    setChoice(updated);
                     setHistoryVersion((previous) => previous + 1);
                 }}
             />

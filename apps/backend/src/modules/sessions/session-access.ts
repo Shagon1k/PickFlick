@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import {
+    type IClubAccess,
     isOpenSessionPhase,
     type TClubLifecycle,
     type TClubRole,
@@ -17,15 +18,24 @@ import { getClubPermissions } from '../clubs/access/club-permissions.js';
 
 export async function canManage(transaction: Prisma.TransactionClient, membership: TMembership) {
     const { access } = await loadClubAccess(transaction, membership.club);
-    return getClubPermissions(membership.role, membership.club.lifecycle, access).manageSessions;
+    return canManageExistingSession(membership, access);
+}
+
+export function canManageExistingSession(membership: TMembership, access: IClubAccess) {
+    return (
+        membership.role !== 'MEMBER' &&
+        membership.club.lifecycle === 'ACTIVE' &&
+        access.reasons.every((reason) => reason === 'FREE_CLUB_SELECTION')
+    );
 }
 
 export function assertOpen(phase: TSessionPhase) {
     if (!isOpenSessionPhase(phase)) throw new ConflictException({ reason: 'SESSION_CLOSED' });
 }
 /**
- * The one Session management rule: Admins and Moderators, in an active Club that has an Admin
- * and is within its member limit. Members get 403; a restricted Club gets `CLUB_READ_ONLY`.
+ * Existing Session management requires Admins and Moderators in an active Club that has an Admin
+ * and is within its member limit. Free Club choice restricts only new work.
+ * Members get 403; a restricted Club gets `CLUB_READ_ONLY`.
  */
 export async function assertManager(
     transaction: Prisma.TransactionClient,
@@ -33,6 +43,17 @@ export async function assertManager(
 ) {
     if (membership.role === 'MEMBER') throw new ForbiddenException();
     if (!(await canManage(transaction, membership)))
+        throw new ConflictException({ reason: 'CLUB_READ_ONLY' });
+}
+
+/** New Sessions and past imports also require eligibility for new work. */
+export async function assertCanCreateSession(
+    transaction: Prisma.TransactionClient,
+    membership: TMembership,
+) {
+    if (membership.role === 'MEMBER') throw new ForbiddenException();
+    const { access } = await loadClubAccess(transaction, membership.club);
+    if (!getClubPermissions(membership.role, membership.club.lifecycle, access).manageSessions)
         throw new ConflictException({ reason: 'CLUB_READ_ONLY' });
 }
 

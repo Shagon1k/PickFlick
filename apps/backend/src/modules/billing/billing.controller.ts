@@ -77,6 +77,15 @@ export class BillingController {
         return this.billing.createPortal(user.id);
     }
 
+    @Get('free-club')
+    @Header('Cache-Control', 'private, no-store')
+    getFreeClubChoice(
+        @Query(EMPTY_REQUEST) query: Record<string, never>,
+        @CurrentUser() user: IAuthUser,
+    ) {
+        return this.billing.getFreeClubChoice(user.id);
+    }
+
     @Put('free-club')
     @HttpCode(HttpStatus.NO_CONTENT)
     @Header('Cache-Control', 'private, no-store')

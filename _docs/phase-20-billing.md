@@ -510,3 +510,31 @@ No provider identities, customer details or authenticated URLs are copied into r
 Real in-app Stripe sandbox cancellation/resumption parity, exact-head hosted preview and owner
 visual acknowledgment remain unverified. This continuation does not authorize deployment or
 provider operations. Existing Phase 19 privacy/legal and #94 activation gates remain open.
+
+### Review fix round 1 — 2026-11-29
+
+- Existing Session operations now ignore the Free Club selection restriction while preserving
+  their role, lifecycle, active Admin and member-limit checks. Session detail and roster controls
+  use the same rule. New Sessions, past imports and invitations retain their new-work restrictions.
+- `GET /billing/free-club` returns only the caller's local plan projection, active administered
+  Clubs and saved preference, without provider refresh. Settings loads this independently and
+  keeps the choice card available beside the billing error. Saving still uses the existing
+  self-only selection action and locks.
+- Both new regressions fail against source commit `179d1ad8ada82b74cfb9c37f6e33877294ba9fc9`
+  for the expected missing behavior. All 75 focused PostgreSQL/API tests pass across Club tiers,
+  Sessions, Rating, roster, past Sessions and billing. They include advancement, rating submission
+  and manual closure after deselection; blocked creation/imports/invitations; and loading/saving
+  the caller's choice while billing is disabled, with anonymous and peer isolation checks.
+- The existing migration chain replays on a fresh disposable local `pickflick_test` database.
+  No schema or migration changes are included; shared databases and provider resources are untouched.
+- `pnpm verify` passes on Node 24.15.0 / pnpm 11.25.0: production dependency audit with zero
+  High/Critical advisories, lint, Knip, formatting, type checks, 786 unit tests and production builds.
+- All 272 selected UI smoke/visual checks pass in the pinned Playwright 1.63.0 image with two
+  workers, no retries and unchanged baselines/tolerances. Both outage regressions save the choice
+  beside the billing error and retain it after reload. The outage/choice composition was also
+  captured and inspected at 390/1440, with no horizontal page overflow.
+- Initial browser attempts were invalidated by overlapping local builds, including a child process
+  from an interrupted verification. The passing full run isolates browser build output in a
+  disposable directory. No application or test assertions were changed to handle that interference.
+- Hosted exact-head preview, owner visual review and actual Stripe sandbox cancellation/resumption
+  parity remain outside this fix round's evidence.

@@ -654,7 +654,9 @@ Issue #73 adds a “Your Club on Free” card after Usage when several active Cl
 A shared Select and save action remain available on Free and Pro, with missing-choice, pending,
 offline, error and saved states. The copy explains eight-member capacity, preserved history and
 participation, and that archived Clubs stay archived. Hub/Manage Club show the restriction and
-link to Subscription for recovery. Zero/one active Club needs no choice control.
+link to Subscription for recovery. The choice loads from local account data and stays available
+alongside the Subscription unavailable message when provider refresh fails or billing is disabled.
+Zero/one active Club needs no choice control.
 
 Cancel at period end and Resume subscription use the shared confirmation dialog with typed
 `CONFIRM`, pending/error feedback, keyboard dismissal, focus return and offline handling.

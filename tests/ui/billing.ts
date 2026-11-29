@@ -4,6 +4,7 @@ import {
     type IBillingOffer,
     type IBillingSummary,
     subscriptionCancellationSchema,
+    type TFreeClubChoice,
 } from '@pickflick/contracts';
 
 import {
@@ -86,24 +87,14 @@ function buildHistory(request: TMockRequest, token: string): IBillingHistory {
     return history;
 }
 
-export function handleBilling(
-    request: TMockRequest,
-    response: TMockResponse,
-    pathname: string,
-    token?: string,
-): boolean {
-    const route = matchRoute(pathname, '/billing', ROUTES);
-    if (route === undefined) return false;
-    if (rejectMethod(request, response, ROUTES[route])) return true;
-    if (route === '/offer') {
-        const offer: IBillingOffer = {
-            isEnabled: Boolean(token?.includes('billing') && !token.includes('disabled')),
-        };
-        sendJson(response, 200, offer);
-        return true;
-    }
-    if (!token?.startsWith('valid-')) {
-        sendError(response, 401, 'UNAUTHORIZED', 'billing');
+function sendBillingFailure(response: TMockResponse, route: string, token: string): boolean {
+    if (route === '' && token.includes('choice-outage')) {
+        sendError(
+            response,
+            token.includes('timeout') ? 504 : 503,
+            'SERVICE_UNAVAILABLE',
+            'billing',
+        );
         return true;
     }
     if (token.includes('billing-retry') && !failedReads.has(token)) {
@@ -115,6 +106,43 @@ export function handleBilling(
         sendError(response, 503, 'SERVICE_UNAVAILABLE', 'billing');
         return true;
     }
+    return false;
+}
+
+export function handleBilling(
+    request: TMockRequest,
+    response: TMockResponse,
+    pathname: string,
+    token?: string,
+): boolean {
+    const route = matchRoute(pathname, '/billing', ROUTES);
+    if (route === undefined) return false;
+    if (
+        rejectMethod(
+            request,
+            response,
+            ...(route === '/free-club' ? (['GET', 'PUT'] as const) : [ROUTES[route]]),
+        )
+    )
+        return true;
+    if (route === '/offer') {
+        const offer: IBillingOffer = {
+            isEnabled: Boolean(token?.includes('billing') && !token.includes('disabled')),
+        };
+        sendJson(response, 200, offer);
+        return true;
+    }
+    if (!token?.startsWith('valid-')) {
+        sendError(response, 401, 'UNAUTHORIZED', 'billing');
+        return true;
+    }
+    if (route === '/free-club' && request.method === 'GET') {
+        const { plan, freeClubId, usage } = summary(token);
+        const choice: TFreeClubChoice = { plan, freeClubId, usage };
+        sendJson(response, 200, choice);
+        return true;
+    }
+    if (sendBillingFailure(response, route, token)) return true;
     if (route === '/free-club' || route === '/cancellation') {
         readJson(request, (body) => {
             const parsed =
