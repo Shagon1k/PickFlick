@@ -89,6 +89,7 @@ enum SessionParticipantStatus {
 }
 
 model User {
+  freeClubId               String?                  @db.Uuid
   subscription             Subscription?
   accountDeletion          AccountDeletion?
   dataExportJobs           DataExportJob[]

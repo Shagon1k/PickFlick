@@ -280,7 +280,7 @@ describe('Past Selection evidence', () => {
         expect(
             (await get(input.submissionId, users[1])).selectionOutcome?.nominations,
         ).toHaveLength(3);
-        vi.spyOn(tiers, 'getClubEntitlements').mockReturnValue(tiers.getTierEntitlements('PRO'));
+        vi.spyOn(tiers, 'getClubEntitlements').mockResolvedValue(tiers.getTierEntitlements('PRO'));
         expect(
             (await get(input.submissionId, users[1])).selectionOutcome?.nominations,
         ).toHaveLength(3);
@@ -386,6 +386,7 @@ describe('Past Selection evidence', () => {
             data: { id: randomUUID(), name: 'Other Club' },
         });
         const foreignMembership = await addMember(api.prisma, foreignClub.id, users[0]!, 'ADMIN');
+        await api.prisma.user.update({ where: { id: users[0] }, data: { freeClubId: clubId } });
         const input = {
             ...buildInput(),
             attendees: [{ membershipId: memberships[0]! }],

@@ -40,6 +40,7 @@ describe('Session workflows', () => {
     });
     beforeEach(async () => {
         clubId = randomUUID();
+        await api.prisma.user.update({ where: { id: admin }, data: { freeClubId: clubId } });
         await api.prisma.club.create({
             data: { id: clubId, name: 'Session Club', selectionScaleMax: 7 },
         });

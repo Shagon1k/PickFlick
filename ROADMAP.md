@@ -196,7 +196,6 @@ launch-critical risk.
 | Archive, leave, removal, and delete need typed confirmation: `ARCHIVE`, `LEAVE`, `REMOVE`, or the exact Club name. | Destructive actions must be deliberate.                       | The server compares the confirmation.                        |
 | The Admin cannot leave; they transfer administration or delete the Club.                                           | A Club keeps its owner unless an account is deleted.          | `ADMIN_MUST_TRANSFER` conflict.                              |
 | Only a Club without Session history can be deleted, and deletion keeps an audit tombstone.                         | One person cannot erase shared history.                       | `SESSION_HISTORY` conflict; soft deletion.                   |
-| Free Clubs cannot show Selection results to ordinary members.                                                      | A Pro entitlement.                                            | `TIER_SETTING_UNAVAILABLE` conflict.                         |
 
 New Club membership invitation links expire after 12 hours and are single-use. Existing links keep
 their stored expiry. An Admin or Moderator
@@ -238,8 +237,8 @@ history, and records one audit event. Archived Clubs allow leaving but reject ro
 Adminless notices appear in every built Hub view; ownership recovery remains with App Admin operations.
 The Hub projects lifecycle, missing administration, and excess member count as explicit new-work
 restrictions. An over-limit Club keeps history and existing participation; roster recovery stays
-available. Billing will supply entitlements in Phase 20; choosing among an Admin's excess Clubs
-remains undecided.
+available. Subscription supplies the Admin's entitlements; the explicit Club choice and recovery rules
+below govern excess Clubs.
 
 ### Automatic phase transitions
 
@@ -436,6 +435,8 @@ again, while their other metadata remains usable. Silent Era requires a known re
 - A missing or invalid choice among multiple active administered Clubs blocks new Sessions, past
   Session imports and invitations until selection. The selected Club still needs to fit the Free
   member limit: more than eight blocks new work; exactly eight blocks invitations, not Sessions.
+  Free Club deselection preserves operations on existing Sessions, including Watching → Rating,
+  closing Rating, cancellation and participant removal, under their existing checks.
   Member removal, leaving and archiving remain available under their normal role/lifecycle checks.
 - Changing the selected Club must preserve at most one Club eligible for new work. Neither
   selection nor restoring paid Pro automatically reactivates archived Clubs. Paid Pro otherwise
@@ -446,8 +447,7 @@ again, while their other metadata remains usable. Silent Era requires a known re
 - Members never need Pro to participate; the Admin's plan sets the Club's limits.
 
 The owner approved the 180/360-day Club thresholds during #64 discovery. Automatic inactivity
-archiving remains Proposed (#74); current Pricing copy still needs reconciliation with these
-thresholds. These periods do not authorize automatic deletion of inactive personal accounts.
+archiving remains Proposed (#74); Pricing labels these thresholds as planned. These periods do not authorize automatic deletion of inactive personal accounts.
 
 ### Account deletion and shared history
 

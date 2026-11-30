@@ -3,7 +3,6 @@ import type { Prisma } from '@pickflick/database';
 
 import { findMembership, loadClubAccess } from './access/club-access.js';
 import { getClubPermissions } from './access/club-permissions.js';
-import { getClubEntitlements } from './access/club-tiers.js';
 import { toClubSummary } from './club.mapper.js';
 import { findActiveMembers, toClubMember } from './club-members.js';
 import { loadClubSessionHistory } from './club-session-history.js';
@@ -14,15 +13,14 @@ const RECENT_LIMIT = 5;
 
 export async function readClubHub(tx: Prisma.TransactionClient, userId: string, clubId: string) {
     const membership = await findMembership(tx, userId, clubId);
-    const [{ access, memberCount }, sessionCount, sessions, completed, members] = await Promise.all(
-        [
+    const [{ access, memberCount, entitlements }, sessionCount, sessions, completed, members] =
+        await Promise.all([
             loadClubAccess(tx, membership.club),
             tx.session.count({ where: { clubId, phase: { not: 'CANCELLED' } } }),
             loadHubSessions(tx, clubId),
             readCompletedScreenings(tx, clubId),
             findActiveMembers(tx, clubId),
-        ],
-    );
+        ]);
     const { active, recent, ratings, history } = sessions;
     const toHubSession = await createHubSessionProjection(tx, membership, [
         ...(active ? [active] : []),
@@ -32,11 +30,11 @@ export async function readClubHub(tx: Prisma.TransactionClient, userId: string, 
     ]);
     // Statistics need cached Movie metadata, which the caller reads outside this transaction.
     const hub: Omit<IClubHub, 'statistics'> = {
-        club: toClubSummary(membership.club, membership.role),
+        club: toClubSummary(membership.club, membership.role, entitlements.tier),
         access,
         permissions: getClubPermissions(membership.role, membership.club.lifecycle, access),
         memberCount,
-        memberLimit: getClubEntitlements(clubId).memberLimit,
+        memberLimit: entitlements.memberLimit,
         members: members.map((member) => toClubMember(membership, member)),
         sessionCount,
         ...(active ? { activeSession: toHubSession(active) } : {}),

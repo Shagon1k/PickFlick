@@ -42,7 +42,7 @@ when the referenced nomination belongs to a peer. Session Ratings and Personal R
 
 | `data` section            | Included fields                                                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profile`                 | `id`, `email`, `emailVerified`, `displayName`, `locale`, `appRole`, `status`, `isAvatarRemoved`, validated personal `appearance`, `createdAt`, `updatedAt`                |
+| `profile`                 | `id`, `email`, `emailVerified`, `displayName`, `locale`, `appRole`, `status`, `isAvatarRemoved`, validated personal `appearance`, `freeClubId`, `createdAt`, `updatedAt`  |
 | `providers`               | Own `provider`, `providerSubject`, `scope`, `createdAt`, `updatedAt`                                                                                                      |
 | `authSessions`            | Own `id`, `ipAddress`, `userAgent`, `createdAt`, `updatedAt`, `expiresAt`; no tokens                                                                                      |
 | `personalRatings`         | `movieId`, `score`, `source`, `updatedAt`                                                                                                                                 |

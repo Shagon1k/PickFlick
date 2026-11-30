@@ -53,7 +53,7 @@ export default async function ClubSettingsPage({
 }
 
 async function loadRatingControls(hub: IClubHub): Promise<TRatingCloseControl[]> {
-    if (!hub.permissions.manageSessions) return [];
+    if (hub.club.membershipRole === 'MEMBER') return [];
     return Promise.all(
         hub.ratingSessions.map(async ({ id }): Promise<TRatingCloseControl> => {
             try {
@@ -82,10 +82,10 @@ async function loadRatingControls(hub: IClubHub): Promise<TRatingCloseControl[]>
 /** The active Session's controls need its versions and roster; without them the card stays read-only. */
 async function loadActiveSession(hub: IClubHub) {
     const id = hub.activeSession?.id;
-    if (!id || !hub.permissions.manageSessions) return null;
+    if (!id || hub.club.membershipRole === 'MEMBER') return null;
     try {
         const [session, roster] = await Promise.all([getSession(id), getSessionRoster(id)]);
-        return { session, roster };
+        return session.canManage ? { session, roster } : null;
     } catch (error) {
         console.error('Manage Club Session controls unavailable.', { sessionId: id, error });
         return null;

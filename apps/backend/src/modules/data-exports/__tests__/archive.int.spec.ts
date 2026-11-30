@@ -247,6 +247,7 @@ describe('buildArchive', () => {
     });
 
     it('should include the own inventory with a verifiable manifest and no peer data or credentials', async () => {
+        await prisma.user.update({ where: { id: owner }, data: { freeClubId: clubId } });
         const body = await buildArchive(prisma, { get }, owner);
         const raw = gunzipSync(body).toString('utf8');
         const archive = archiveSchema.parse(JSON.parse(raw));
@@ -255,7 +256,7 @@ describe('buildArchive', () => {
         expect(raw).not.toContain(avatarKey);
         expect(raw).not.toContain('a'.repeat(64));
         expect(archive.data).toMatchObject({
-            profile: { id: owner, displayName: 'Test User' },
+            profile: { id: owner, displayName: 'Test User', freeClubId: clubId },
             providers: [{ provider: 'google', providerSubject: 'own-provider-subject' }],
             authSessions: [{ ipAddress: '192.0.2.1', userAgent: 'Own test browser' }],
             personalRatings: [{ movieId, score: 9, source: 'PERSONAL' }],

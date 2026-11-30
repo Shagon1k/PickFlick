@@ -252,26 +252,78 @@ for (const state of ['admin-over-limit', 'adminless']) {
     });
 }
 
-test('Manage Club runs the active Session through the gear-menu dialogs', async ({
-    context,
-    page,
-}) => {
-    await signInMock(context, 'valid-settings-nomination-operator');
-    await open(page, canonicalViewports[3]);
-    const card = page.getByRole('region', { name: 'Active Session', exact: true });
-    await card.getByRole('button', { name: 'Start next phase: Watching' }).click();
-    const close = page.getByRole('dialog', { name: 'Close nominations early' });
-    await close.getByRole('textbox').fill('CLOSE');
-    await close.getByRole('button', { name: 'Confirm close' }).click();
-    await expect(close).toBeHidden();
+for (const restriction of ['', '-free-choice']) {
+    test(`Manage Club runs the active Session through the gear-menu dialogs${restriction}`, async ({
+        context,
+        page,
+    }) => {
+        await signInMock(context, `valid-settings-nomination-operator${restriction}`);
+        await open(page, canonicalViewports[3]);
+        const card = page.getByRole('region', { name: 'Active Session', exact: true });
+        await card.getByRole('button', { name: 'Start next phase: Watching' }).click();
+        const close = page.getByRole('dialog', { name: 'Close nominations early' });
+        await close.getByRole('textbox').fill('CLOSE');
+        await close.getByRole('button', { name: 'Confirm close' }).click();
+        await expect(close).toBeHidden();
 
-    await card.getByRole('button', { name: 'Cancel Session' }).click();
-    const cancel = page.getByRole('dialog', { name: 'Cancel Session' });
-    await expect(cancel.getByRole('button', { name: 'Confirm cancellation' })).toBeDisabled();
-    await page.keyboard.press('Escape');
-    await expect(cancel).toBeHidden();
-    await expect(card.getByRole('button', { name: 'Cancel Session' })).toBeFocused();
-});
+        await card.getByRole('button', { name: 'Cancel Session' }).click();
+        const cancel = page.getByRole('dialog', { name: 'Cancel Session' });
+        await expect(cancel.getByRole('button', { name: 'Confirm cancellation' })).toBeDisabled();
+        await page.keyboard.press('Escape');
+        await expect(cancel).toBeHidden();
+        await expect(card.getByRole('button', { name: 'Cancel Session' })).toBeFocused();
+    });
+}
+
+for (const role of ['admin', 'moderator']) {
+    for (const viewport of [canonicalViewports[0], canonicalViewports[3]]) {
+        test(
+            `Deselected Free Club keeps existing Session controls for ${role} at ${viewport.name}`,
+            { tag: '@smoke' },
+            async ({ context, page }) => {
+                await signInMock(
+                    context,
+                    `valid-rating-settings-session-roster-operator-accepted-free-choice-${role}-${viewport.name}`,
+                );
+                await open(page, viewport);
+                const card = page.getByRole('region', { name: 'Active Session', exact: true });
+                await card.getByRole('button', { name: 'Cancel Session' }).click();
+                await expect(page.getByRole('dialog', { name: 'Cancel Session' })).toBeVisible();
+                await page.keyboard.press('Escape');
+                await card.getByRole('button', { name: 'Kick participant' }).click();
+                const kick = page.getByRole('dialog', { name: 'Kick participants', exact: true });
+                await expect(
+                    kick.getByRole('button', { name: 'Remove Jordan Member' }),
+                ).toBeEnabled();
+                await page.keyboard.press('Escape');
+                await page.getByRole('button', { name: 'Finish Session', exact: true }).click();
+                const close = page.getByRole('dialog', { name: 'Close Rating early' });
+                await expect(close).toBeVisible();
+                await expect(close).toHaveCSS('opacity', '1');
+                expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+                await page.keyboard.press('Escape');
+                await expectNoPageOverflow(page);
+                await page.getByRole('button', { name: 'Invite members', exact: true }).click();
+                const invite = page.getByRole('dialog', { name: 'Invite to this Club' });
+                await expect(invite.getByRole('button', { name: 'New link' })).toHaveCount(0);
+                await expect(invite.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+            },
+        );
+    }
+}
+
+test(
+    'Manage Club keeps Open Session when the existing Session denies management',
+    { tag: '@smoke' },
+    async ({ context, page }) => {
+        await signInMock(context, 'valid-settings-nomination-readonly-over-limit-admin');
+        await open(page);
+        const card = page.getByRole('region', { name: 'Active Session', exact: true });
+        await expect(card.getByRole('link', { name: 'Open Session', exact: true })).toBeVisible();
+        await expect(card.getByRole('button', { name: 'Cancel Session' })).toHaveCount(0);
+        await expect(card.getByRole('button', { name: 'Kick participant' })).toHaveCount(0);
+    },
+);
 
 test('Member sees read-only controls and can confirm leaving', async ({ context, page }) => {
     await signInMock(context, 'valid-settings-member-actions');

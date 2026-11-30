@@ -92,7 +92,10 @@ function applySessionScenario(session: IClubHubSession, token: string | undefine
         };
     }
     // Manage Club's Session controls read this Session from the nomination fixture.
-    if (token?.includes('nomination-operator')) session.id = '30000000-0000-4000-8000-000000000042';
+    if (token?.includes('nomination-operator') || token?.includes('settings-nomination-readonly'))
+        session.id = '30000000-0000-4000-8000-000000000042';
+    if (token?.includes('settings-session-roster-operator'))
+        session.id = '30000000-0000-4000-8000-000000000041';
     if (token?.includes('session-roster-member-direct')) {
         session.id = '30000000-0000-4000-8000-000000000041';
         session.canJoin = true;
@@ -105,6 +108,8 @@ function buildRatingSessions(
     session: IClubHubSession,
     token: string | undefined,
 ): IClubHubSession[] {
+    if (token?.includes('rating-settings'))
+        return [{ ...session, id: '30000000-0000-4000-8000-000000000050', phase: 'RATING' }];
     if (!token?.includes('hub-history')) return session.phase === 'RATING' ? [session] : [];
     return [
         {

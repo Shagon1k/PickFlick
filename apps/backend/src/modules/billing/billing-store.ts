@@ -7,6 +7,7 @@ import {
     type IBillingProvider,
     type ISubscriptionSnapshot,
 } from './billing.types.js';
+import { getSubscriptionPlan } from './subscription-plan.js';
 
 export type TSubscription = Prisma.SubscriptionGetPayload<object>;
 export const BILLING_TRANSACTION = { timeout: 35_000, maxWait: 10_000 };
@@ -45,13 +46,7 @@ export async function saveSnapshot(
     if (snapshot.customerId !== account.providerCustomerId)
         throw new BillingProviderError('BILLING_INVALID_DATA');
     const paidThrough = snapshot.paidThrough ?? account.paidThrough;
-    const plan =
-        snapshot.status !== 'ENDED' &&
-        snapshot.status !== 'PENDING' &&
-        paidThrough &&
-        paidThrough > new Date()
-            ? 'PRO'
-            : 'FREE';
+    const plan = getSubscriptionPlan({ status: snapshot.status, paidThrough });
     const updated = await tx.subscription.update({
         where: { id: account.id },
         data: {

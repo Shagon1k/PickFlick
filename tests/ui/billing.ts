@@ -1,7 +1,15 @@
-import type { IBillingHistory, IBillingOffer, IBillingSummary } from '@pickflick/contracts';
+import {
+    freeClubSelectionSchema,
+    type IBillingHistory,
+    type IBillingOffer,
+    type IBillingSummary,
+    subscriptionCancellationSchema,
+    type TFreeClubChoice,
+} from '@pickflick/contracts';
 
 import {
     matchRoute,
+    readJson,
     rejectMethod,
     sendError,
     sendJson,
@@ -15,8 +23,11 @@ const ROUTES = {
     '/invoices': 'GET',
     '/checkout': 'POST',
     '/portal': 'POST',
+    '/free-club': 'PUT',
+    '/cancellation': 'PUT',
 } as const;
 const failedReads = new Set<string>();
+const changes = new Map<string, { freeClubId?: string; cancelAtPeriodEnd?: boolean }>();
 
 function summary(token: string): IBillingSummary {
     const hasSubscription = /billing-(?:pro|overdue|cancelled|pending)/u.test(token);
@@ -30,17 +41,27 @@ function summary(token: string): IBillingSummary {
         periodStart: hasSubscription ? '2026-11-25T12:00:00.000Z' : null,
         periodEnd: hasSubscription ? '2026-12-25T12:00:00.000Z' : null,
         paidThrough: hasSubscription && status !== 'PENDING' ? '2026-12-25T12:00:00.000Z' : null,
-        cancelAtPeriodEnd: token.includes('cancelled'),
+        cancelAtPeriodEnd: changes.get(token)?.cancelAtPeriodEnd ?? token.includes('cancelled'),
         hasCustomer: hasSubscription,
         hasCheckout: token.includes('pending'),
+        freeClubId: changes.get(token)?.freeClubId ?? null,
         usage: {
-            administeredClubs: 1,
+            administeredClubs: token.includes('choice') ? 2 : 1,
             clubs: [
                 {
                     id: '10000000-0000-4000-8000-000000000031',
                     name: 'Friday Night Film Club',
                     members: 5,
                 },
+                ...(token.includes('choice')
+                    ? [
+                          {
+                              id: '10000000-0000-4000-8000-000000000032',
+                              name: 'Sunday Cinema',
+                              members: 9,
+                          },
+                      ]
+                    : []),
             ],
         },
     };
@@ -66,24 +87,14 @@ function buildHistory(request: TMockRequest, token: string): IBillingHistory {
     return history;
 }
 
-export function handleBilling(
-    request: TMockRequest,
-    response: TMockResponse,
-    pathname: string,
-    token?: string,
-): boolean {
-    const route = matchRoute(pathname, '/billing', ROUTES);
-    if (route === undefined) return false;
-    if (rejectMethod(request, response, ROUTES[route])) return true;
-    if (route === '/offer') {
-        const offer: IBillingOffer = {
-            isEnabled: Boolean(token?.includes('billing') && !token.includes('disabled')),
-        };
-        sendJson(response, 200, offer);
-        return true;
-    }
-    if (!token?.startsWith('valid-')) {
-        sendError(response, 401, 'UNAUTHORIZED', 'billing');
+function sendBillingFailure(response: TMockResponse, route: string, token: string): boolean {
+    if (route === '' && token.includes('choice-outage')) {
+        sendError(
+            response,
+            token.includes('timeout') ? 504 : 503,
+            'SERVICE_UNAVAILABLE',
+            'billing',
+        );
         return true;
     }
     if (token.includes('billing-retry') && !failedReads.has(token)) {
@@ -95,7 +106,60 @@ export function handleBilling(
         sendError(response, 503, 'SERVICE_UNAVAILABLE', 'billing');
         return true;
     }
-    if (route === '') sendJson(response, 200, summary(token));
+    return false;
+}
+
+export function handleBilling(
+    request: TMockRequest,
+    response: TMockResponse,
+    pathname: string,
+    token?: string,
+): boolean {
+    const route = matchRoute(pathname, '/billing', ROUTES);
+    if (route === undefined) return false;
+    if (
+        rejectMethod(
+            request,
+            response,
+            ...(route === '/free-club' ? (['GET', 'PUT'] as const) : [ROUTES[route]]),
+        )
+    )
+        return true;
+    if (route === '/offer') {
+        const offer: IBillingOffer = {
+            isEnabled: Boolean(token?.includes('billing') && !token.includes('disabled')),
+        };
+        sendJson(response, 200, offer);
+        return true;
+    }
+    if (!token?.startsWith('valid-')) {
+        sendError(response, 401, 'UNAUTHORIZED', 'billing');
+        return true;
+    }
+    if (route === '/free-club' && request.method === 'GET') {
+        const { plan, freeClubId, usage } = summary(token);
+        const choice: TFreeClubChoice = { plan, freeClubId, usage };
+        sendJson(response, 200, choice);
+        return true;
+    }
+    if (sendBillingFailure(response, route, token)) return true;
+    if (route === '/free-club' || route === '/cancellation') {
+        readJson(request, (body) => {
+            const parsed =
+                route === '/free-club'
+                    ? freeClubSelectionSchema.safeParse(body)
+                    : subscriptionCancellationSchema.safeParse(body);
+            if (!parsed.success) return sendError(response, 400, 'VALIDATION_FAILED', 'billing');
+            if ('clubId' in parsed.data)
+                changes.set(token, { ...changes.get(token), freeClubId: parsed.data.clubId });
+            else
+                changes.set(token, {
+                    ...changes.get(token),
+                    cancelAtPeriodEnd: parsed.data.cancelAtPeriodEnd,
+                });
+            response.writeHead(204).end();
+        });
+    } else if (route === '') sendJson(response, 200, summary(token));
     else if (route === '/invoices') {
         sendJson(response, 200, buildHistory(request, token));
     } else

@@ -1,5 +1,23 @@
-import { Body, Controller, Get, Header, Post, Query, UseFilters } from '@nestjs/common';
-import { billingHistoryQuerySchema, type TBillingHistoryQuery } from '@pickflick/contracts';
+import {
+    Body,
+    Controller,
+    Get,
+    Header,
+    HttpCode,
+    HttpStatus,
+    Post,
+    Put,
+    Query,
+    UseFilters,
+} from '@nestjs/common';
+import {
+    billingHistoryQuerySchema,
+    freeClubSelectionSchema,
+    subscriptionCancellationSchema,
+    type TBillingHistoryQuery,
+    type TFreeClubSelection,
+    type TSubscriptionCancellation,
+} from '@pickflick/contracts';
 
 import { EMPTY_REQUEST, ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import type { IAuthUser } from '../auth/auth.types.js';
@@ -57,5 +75,37 @@ export class BillingController {
         @CurrentUser() user: IAuthUser,
     ) {
         return this.billing.createPortal(user.id);
+    }
+
+    @Get('free-club')
+    @Header('Cache-Control', 'private, no-store')
+    getFreeClubChoice(
+        @Query(EMPTY_REQUEST) query: Record<string, never>,
+        @CurrentUser() user: IAuthUser,
+    ) {
+        return this.billing.getFreeClubChoice(user.id);
+    }
+
+    @Put('free-club')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    @Header('Cache-Control', 'private, no-store')
+    selectFreeClub(
+        @Query(EMPTY_REQUEST) query: Record<string, never>,
+        @Body(new ZodValidationPipe(freeClubSelectionSchema)) body: TFreeClubSelection,
+        @CurrentUser() user: IAuthUser,
+    ) {
+        return this.billing.selectFreeClub(user.id, body.clubId);
+    }
+
+    @Put('cancellation')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    @Header('Cache-Control', 'private, no-store')
+    setCancellation(
+        @Query(EMPTY_REQUEST) query: Record<string, never>,
+        @Body(new ZodValidationPipe(subscriptionCancellationSchema))
+        body: TSubscriptionCancellation,
+        @CurrentUser() user: IAuthUser,
+    ) {
+        return this.billing.setCancellation(user.id, body.cancelAtPeriodEnd);
     }
 }

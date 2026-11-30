@@ -46,6 +46,7 @@ async function collectPersonalData(tx: Prisma.TransactionClient, userId: string)
             status: true,
             isAvatarRemoved: true,
             appearance: true,
+            freeClubId: true,
             createdAt: true,
             updatedAt: true,
         },

@@ -2,7 +2,6 @@ import type { TInvitationPreview } from '@pickflick/contracts';
 import type { Prisma } from '@pickflick/database';
 
 import { loadClubAccess } from '../access/club-access.js';
-import { getClubEntitlements } from '../access/club-tiers.js';
 
 /** States decided by the link alone, before Membership or capacity is read. */
 function getClosedState(
@@ -45,10 +44,13 @@ export async function inspectInvitation(
         });
     }
     if (invitation.club.lifecycle !== 'ACTIVE') return buildInspection({ state: 'unavailable' });
-    const { access, memberCount } = await loadClubAccess(transaction, invitation.club);
+    const { access, memberCount, entitlements } = await loadClubAccess(
+        transaction,
+        invitation.club,
+    );
     if (access.adminless) return buildInspection({ state: 'unavailable' });
-    if (memberCount >= getClubEntitlements(invitation.clubId).memberLimit)
-        return buildInspection({ state: 'over-limit' });
+    if (memberCount >= entitlements.memberLimit) return buildInspection({ state: 'over-limit' });
+    if (!access.newWorkAllowed) return buildInspection({ state: 'unavailable' });
     // A link lives only while its creator may still invite, as Session invites already require.
     const inviter = await transaction.membership.findFirst({
         where: {

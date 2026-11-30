@@ -184,6 +184,26 @@ export class StripeBillingProvider implements IBillingProvider {
         });
     }
 
+    setCancellation(id: string, customerId: string, shouldCancel: boolean) {
+        return this.call(async () => {
+            const current = await this.fetchSubscription(id);
+            if (
+                current.customerId !== customerId ||
+                current.status === 'ENDED' ||
+                current.status === 'PENDING'
+            )
+                throw new BillingProviderError('BILLING_INVALID_DATA');
+            if (current.cancelAtPeriodEnd === shouldCancel) return current;
+            return toSubscriptionSnapshot(
+                await this.client.subscriptions.update(id, {
+                    cancel_at_period_end: shouldCancel,
+                    expand: ['latest_invoice'],
+                }),
+                this.config.priceId,
+            );
+        });
+    }
+
     private async assertOffer() {
         const price = await this.client.prices.retrieve(this.config.priceId, {
             expand: ['product'],

@@ -196,6 +196,7 @@ describe('Past Sessions', () => {
         const otherClubId = randomUUID();
         await api.prisma.club.create({ data: { id: otherClubId, name: 'Other Club' } });
         await addMember(api.prisma, otherClubId, users[0]!, 'ADMIN');
+        await api.prisma.user.update({ where: { id: users[0] }, data: { freeClubId: clubId } });
         const foreign = await createSession(api.prisma, otherClubId, {
             type: 'PAST',
             phase: 'COMPLETED',

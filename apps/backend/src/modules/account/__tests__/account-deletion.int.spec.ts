@@ -249,6 +249,7 @@ describe('AccountDeletionController and worker', () => {
     });
 
     it('should atomically revoke all access, preserve shared contributions and notify an adminless Club once', async () => {
+        await prisma.user.update({ where: { id: owner }, data: { freeClubId: clubId } });
         const before = await prisma.session.findUniqueOrThrow({
             where: { id: sessionId },
             include: {
@@ -283,6 +284,7 @@ describe('AccountDeletionController and worker', () => {
             avatarObjectKey: null,
             emailVerified: false,
             appearance: {},
+            freeClubId: null,
         });
         expect(deleted.email).toBe(`deleted-${owner}@example.invalid`);
         expect(await prisma.authSession.count({ where: { userId: owner } })).toBe(0);
