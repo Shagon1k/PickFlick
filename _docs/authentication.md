@@ -104,7 +104,9 @@ flowchart LR
   signed in.
 - Club access is decided in the Clubs service from the database, not from anything the client
   sends. A Club you are not an active member of answers `404`, and App Admin grants no Club rights.
-  No route requires the App Admin role yet.
+  `GET /admin/overview` additionally requires an ACTIVE App Admin, re-read by the service before
+  aggregate queries and health probes. `/account` exposes the caller's read-only app role for
+  navigation. `/admin` is an exact allowed sign-in return target; signing in never grants its role.
 
 ## Reauthentication for account deletion
 

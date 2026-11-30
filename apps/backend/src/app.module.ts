@@ -10,6 +10,7 @@ import { RuntimeModule } from './config/runtime.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AccountModule } from './modules/account/account.module.js';
 import { AchievementsModule } from './modules/achievements/achievements.module.js';
+import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BillingModule } from './modules/billing/billing.module.js';
 import { ClubsModule } from './modules/clubs/clubs.module.js';
@@ -67,6 +68,7 @@ export class AppModule {
                 DatabaseModule,
                 StorageModule,
                 AuthModule,
+                AdminModule,
                 BillingModule,
                 AccountModule,
                 AchievementsModule,

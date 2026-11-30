@@ -30,6 +30,7 @@ export const updateProfileSchema = z.strictObject({
 export type TUpdateProfile = z.infer<typeof updateProfileSchema>;
 
 export interface IAccountProfile {
+    appRole: 'USER' | 'APP_ADMIN';
     id: string;
     displayName: string;
     email: string;

@@ -74,7 +74,7 @@ test('mobile product menus stay in view, dismiss outside, and share the Alerts o
     await expect(settingsTrigger).toBeFocused();
 
     const triggers = mobileNavigation.locator('button[data-product-overlay-control]');
-    await expect(triggers).toHaveCount(4);
+    await expect(triggers).toHaveCount(5);
     for (const control of await triggers.all()) {
         expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
@@ -138,8 +138,8 @@ test('Library and Settings menus expose distinct subsection destinations', async
     const settingsNavigation = page.getByRole('navigation', { name: 'Settings sections' });
     const settingsLinks = settingsNavigation.getByRole('link');
     await expect(settingsLinks).toHaveText([
-        'Admin Panel',
         'Profile',
+        'Appearance',
         'Notifications',
         'Subscription',
         'Privacy & data',
@@ -212,9 +212,9 @@ test('Club and Admin section navigation exposes distinct destinations and curren
     );
 
     await openShell(page, 'admin', canonicalViewports[0]);
-    await page.getByRole('button', { name: /Admin sections Overview/ }).click();
+    await page.getByRole('button', { name: 'Admin', exact: true }).click();
     const mobileAdminLinks = page
-        .getByRole('navigation', { name: 'Admin sections mobile' })
+        .getByRole('navigation', { name: 'Admin sections' })
         .getByRole('link');
     await expect(mobileAdminLinks).toHaveCount(4);
     expect(
@@ -247,12 +247,12 @@ test('App Admin capability is preserved on admin and non-admin shells', async ({
     await openShell(page, 'admin', canonicalViewports[0]);
     await page
         .getByRole('navigation', { name: 'Mobile product navigation' })
-        .getByRole('button', { name: 'Settings' })
+        .getByRole('button', { name: 'Admin' })
         .click();
     await expect(
         page
-            .getByRole('navigation', { name: 'Settings sections' })
-            .getByRole('link', { name: 'Admin Panel' }),
+            .getByRole('navigation', { name: 'Admin sections' })
+            .getByRole('link', { name: 'Overview' }),
     ).toHaveAttribute('aria-current', 'page');
 
     for (const shell of ['session', 'settings', 'library'] as const) {
@@ -352,10 +352,10 @@ test('a failed Sign out keeps the session UI and allows a successful retry', asy
 
 test('section mobile menus focus their first item and return focus', async ({ page }) => {
     await openShell(page, 'admin', canonicalViewports[0]);
-    const sectionTrigger = page.getByRole('button', { name: /Admin sections Overview/ });
+    const sectionTrigger = page.getByRole('button', { name: 'Admin', exact: true });
     await sectionTrigger.click();
     await expect(
-        page.getByRole('navigation', { name: 'Admin sections mobile' }).getByRole('link').first(),
+        page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link').first(),
     ).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(sectionTrigger).toBeFocused();
@@ -363,20 +363,20 @@ test('section mobile menus focus their first item and return focus', async ({ pa
 
 test('section menus share the product overlay state', async ({ page }) => {
     await openShell(page, 'admin', canonicalViewports[0]);
-    const sectionTrigger = page.getByRole('button', { name: /Admin sections Overview/ });
+    const sectionTrigger = page.getByRole('button', { name: 'Admin', exact: true });
     const mobileNavigation = page.getByRole('navigation', { name: 'Mobile product navigation' });
 
     await sectionTrigger.click();
-    await expect(page.getByRole('navigation', { name: 'Admin sections mobile' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Admin sections' })).toBeVisible();
     await mobileNavigation.getByRole('button', { name: 'Alerts' }).click();
-    await expect(page.getByRole('navigation', { name: 'Admin sections mobile' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Admin sections' })).toBeHidden();
     await expect(page.locator('#shell-notifications-mobile')).toBeVisible();
 
     await sectionTrigger.click();
     await expect(page.locator('#shell-notifications-mobile')).toBeHidden();
-    await expect(page.getByRole('navigation', { name: 'Admin sections mobile' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Admin sections' })).toBeVisible();
     await mobileNavigation.getByRole('button', { name: 'My Library' }).click();
-    await expect(page.getByRole('navigation', { name: 'Admin sections mobile' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Admin sections' })).toBeHidden();
     await expect(page.getByRole('navigation', { name: 'My Library sections' })).toBeVisible();
 });
 

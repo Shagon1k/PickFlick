@@ -18,6 +18,13 @@ Tab after a read action, heartbeat silence and reconciliation of overlapping sig
 and representative populated popover baselines at both widths. Compare the panel with the
 canonical `app.html` notification popover and mobile Alerts panel before updating those baselines.
 
+`admin.spec.ts` covers the protected overview at 390, 768, 1024 and 1440px, including axe,
+page overflow, keyboard refresh, mobile Admin menu focus, denied/anonymous entry and
+loading/empty/offline/error/delayed-billing states and long account-name layout. It keeps representative populated baselines at
+390 and 1440. Compare these with `admin-panel.html`; the activity and subscription fixtures must
+follow the privacy-safe aggregate and monthly-only definitions in
+[Phase 21](phase-21-admin.md). The shared shell captures include the fifth mobile Admin entry.
+
 ## Run it
 
 ```bash

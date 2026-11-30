@@ -30,11 +30,11 @@ export async function openShell(
 export async function expectMobileAdminEntry(page: Page, shell: TPreviewShellRoute) {
     await openShell(page, shell, canonicalViewports[0]);
     const mobileNavigation = page.getByRole('navigation', { name: 'Mobile product navigation' });
-    await expect(mobileNavigation.getByRole('button', { name: 'Admin' })).toHaveCount(0);
-    await mobileNavigation.getByRole('button', { name: 'Settings' }).click();
+    await expect(mobileNavigation.getByRole('button', { name: 'Admin' })).toHaveCount(1);
+    await mobileNavigation.getByRole('button', { name: 'Admin' }).click();
     await expect(
         page
-            .getByRole('navigation', { name: 'Settings sections' })
+            .getByRole('navigation', { name: 'Admin sections' })
             .getByRole('link', { name: 'Admin Panel' }),
     ).toHaveAttribute('href', '/shell-preview/admin');
 }

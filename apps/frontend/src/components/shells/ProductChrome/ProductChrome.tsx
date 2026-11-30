@@ -1,6 +1,9 @@
+'use client';
+
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { useAccount } from '#components/account/account-context';
 import PendingInvites from '#components/clubs/PendingInvites/PendingInvites';
 import NotificationsProvider from '#components/notifications/NotificationsProvider/NotificationsProvider';
 import AutoHideHeader from '#components/shells/AutoHideHeader/AutoHideHeader';
@@ -30,6 +33,7 @@ interface IProductChromeProps {
     /** `recovery` marks error states, where no product destination is current. */
     currentArea: TShellArea;
     libraryItems?: readonly IShellNavigationItem[] | undefined;
+    adminItems?: readonly IShellNavigationItem[] | undefined;
     routes?: IShellRouteMap | undefined;
     sessionBackHref?: string;
     settingsItems?: readonly IShellNavigationItem[] | undefined;
@@ -42,10 +46,13 @@ export default function ProductChrome({
     clubItems,
     currentArea,
     libraryItems,
+    adminItems,
     routes = canonicalRoutes,
     sessionBackHref,
     settingsItems,
 }: IProductChromeProps) {
+    const { account } = useAccount();
+    const shouldShowAdmin = isAdmin || account?.appRole === 'APP_ADMIN';
     const desktopItems =
         currentArea === 'session' ? [] : buildProductNavigation(routes, currentArea);
     return (
@@ -79,7 +86,7 @@ export default function ProductChrome({
                                     </span>
                                 ) : null}
                                 <ProductHeaderActions
-                                    accountItems={buildAccountNavigation(routes, isAdmin)}
+                                    accountItems={buildAccountNavigation(routes, shouldShowAdmin)}
                                 />
                             </div>
                         </div>
@@ -90,10 +97,11 @@ export default function ProductChrome({
                     <PendingInvites />
                     <MobileProductNavigation
                         entries={buildMobileNavigation({
-                            isAdmin,
+                            isAdmin: shouldShowAdmin,
                             clubItems,
                             currentArea,
                             libraryItems,
+                            adminItems,
                             routes,
                             settingsItems,
                         })}

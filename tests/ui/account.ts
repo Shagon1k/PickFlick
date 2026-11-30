@@ -110,6 +110,7 @@ export function handleAccount(request: TMockRequest, response: TMockResponse): b
         accounts.get(token) ??
         ({
             id: `user-${token}`,
+            appRole: token.includes('app-admin') ? 'APP_ADMIN' : 'USER',
             displayName: 'Jane Doe',
             email: 'jane.doe@example.invalid',
             locale: 'en',
