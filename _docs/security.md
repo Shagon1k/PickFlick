@@ -68,6 +68,10 @@ A forged request from another site needs the session cookie, and several layers 
 - Club rules are re-read from the database on every request. A Club you are not an active member of
   answers `404`, so its existence does not leak.
 - App Admin grants no Club rights.
+- The read-only Admin overview checks ACTIVE/App Admin in the database before reading any aggregate
+  or probing health. Browser role/identity selectors are ignored. Its private/no-store projection
+  contains counts and bounded health/freshness values only; no entity identities, provider IDs,
+  private content or failure bodies. There is no Admin SSE endpoint.
 - Shared Session URLs require current Club Membership to disclose details. Joining additionally
   requires an active Club and an open Session; operator removal blocks self-join. Responses lock
   Club → Session, affect only the caller's participant row, and never create Membership. Pending

@@ -209,6 +209,7 @@ export function buildMobileNavigation({
     clubItems,
     currentArea,
     libraryItems,
+    adminItems,
     routes,
     settingsItems,
 }: {
@@ -216,6 +217,7 @@ export function buildMobileNavigation({
     clubItems: readonly IShellNavigationItem[];
     currentArea: TShellArea;
     libraryItems?: readonly IShellNavigationItem[] | undefined;
+    adminItems?: readonly IShellNavigationItem[] | undefined;
     routes: IShellRouteMap;
     settingsItems?: readonly IShellNavigationItem[] | undefined;
 }): readonly TMobileNavigationEntry[] {
@@ -284,16 +286,24 @@ export function buildMobileNavigation({
         },
         { id: 'alerts', label: 'Alerts', overlay: 'notifications' },
         {
-            current: currentArea === 'settings' || currentArea === 'admin',
+            current: currentArea === 'settings',
             icon: 'settings',
             id: 'settings',
-            items: [
-                ...(isAdmin ? [adminItem] : []),
-                ...(settingsItems ?? defaultSettingsItems),
-                signOutItem,
-            ],
+            items: [...(settingsItems ?? defaultSettingsItems), signOutItem],
             label: 'Settings',
             name: 'Settings',
         },
+        ...(isAdmin
+            ? [
+                  {
+                      current: currentArea === 'admin',
+                      icon: 'admin',
+                      id: 'admin',
+                      items: adminItems ?? [adminItem],
+                      label: 'Admin',
+                      name: 'Admin',
+                  } as const,
+              ]
+            : []),
     ];
 }

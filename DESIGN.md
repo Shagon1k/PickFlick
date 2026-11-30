@@ -252,7 +252,7 @@ All canonical screens are MVP and approved as direction.
 | `/library`                          | Search personal Ratings and Watchlist; personal statistics and achievements.                                                                                                                                                                                                          | [library.html](_docs/design/prototypes/library.html)                                     | Active — searchable Ratings/Watchlist tables with sortable headers and shared editors; statistics and achievement shelves | Exact-SHA hosted preview and owner review pending                                 |
 | `/movies/[movieId]`                 | Inspect a film, edit Personal Rating and Watchlist, discover related films.                                                                                                                                                                                                           | [movie-details.html](_docs/design/prototypes/movie-details.html)                         | Details, trailer player, links, Personal Rating and Watchlist priority editors implemented                                | Details accepted 2026-10-23; editor QA recorded in Phase 15; owner review pending |
 | `/settings`                         | Profile, notifications, subscription, Privacy & data, import/export.                                                                                                                                                                                                                  | [settings.html](_docs/design/prototypes/settings.html)                                   | Partial — Profile, Appearance, CSV, privacy/archive, deletion and Subscription; Notifications Proposed                    | Local 390/1440 checks passed; hosted owner review pending                         |
-| `/admin`                            | Operate Users, Clubs, metrics, and settings.                                                                                                                                                                                                                                          | [admin-panel.html](_docs/design/prototypes/admin-panel.html)                             | Not started                                                                                                               | Not checked                                                                       |
+| `/admin`                            | Read-only protected overview, aggregate activity, subscription mix, health and freshness.                                                                                                                                                                                             | [admin-panel.html](_docs/design/prototypes/admin-panel.html)                             | Overview implemented locally; management panels remain Proposed                                                           | Local verification and hosted owner acknowledgment tracked in Phase 21            |
 | `not-found`, `error`                | Recover from missing routes and failures. Signed-in visitors get the product shell with Back to Hub (500 adds Try again); signed-out visitors get the public shell with Back to main. If the root layout itself fails, a plain Projector Malfunction page with Try again replaces it. | [error.html](_docs/design/prototypes/error.html)                                         | Done                                                                                                                      | Passed locally                                                                    |
 
 "Passed locally" means the Playwright suite passes at 390 and 1440 pixels plus overflow checks at
@@ -1207,3 +1207,19 @@ Local browser QA covers 320, 390 and 1440px and compares representative layouts 
 draft and app.html/settings.html at 390/1440. The composition is implemented; actual email-client
 rendering and exact-head hosted owner acknowledgement remain pending. Selection of the draft does
 not imply final visual acceptance or completion of Phase 17.
+
+### App Admin overview
+
+`/admin` follows `admin-panel.html` for the desktop sidebar, continuous four-cell statistics strip,
+and activity/subscription composition. At mobile widths the statistics become two columns and
+panels stack. App Admins have a fifth Admin bottom-bar entry opening the shared film strip; normal
+Users have no Admin entry. Long account names wrap within the desktop identity column.
+Only the built Overview section is offered. The existing DESIGN.md
+header/footer refinements remain authoritative.
+
+Activity is aggregate counts rather than the prototype's named events. Subscription mix has monthly
+Pro and Free only; MRR is labeled as an estimate. A health/freshness section uses the shared locally
+scrolling Table and Refresh control. Offline refresh preserves the snapshot and reports the failure;
+unauthorized or failed initial reads reveal no Admin chrome or metrics. See
+[Phase 21 evidence](_docs/phase-21-admin.md) for source comparison and the outstanding exact-head
+hosted owner review. Future management panels and their actions remain Proposed.

@@ -1567,9 +1567,12 @@ webhooks · [#73](https://github.com/Shagon1k/PickFlick/issues/73) subscription-
 
 **Out of scope:** Annual billing, custom coupons, and native-app purchases.
 
-### Phase 21 — App Admin & Operational Controls · Not started
+### Phase 21 — App Admin & Operational Controls · In progress
 
 **Goal:** App Admins safely operate Users, Clubs, settings, metadata, and sensitive actions.
+
+[Overview implementation and verification](_docs/phase-21-admin.md) records the read-only
+authorization boundary, metric definitions, freshness and outstanding hosted owner review.
 
 **Dependencies:** Phase 20 billing data; all earlier modules; observability and audit foundations.
 

@@ -18,6 +18,7 @@ export class AccountService {
             where: { id: userId, status: 'ACTIVE' },
             select: {
                 id: true,
+                appRole: true,
                 displayName: true,
                 email: true,
                 locale: true,
@@ -31,6 +32,7 @@ export class AccountService {
         if (!user) throw new NotFoundException();
         return {
             id: user.id,
+            appRole: user.appRole,
             displayName: user.displayName,
             email: user.email,
             locale: user.locale,

@@ -58,6 +58,7 @@ describe('AccountController', () => {
         });
         expect(Object.keys(await get(owner)).sort((a, b) => a.localeCompare(b))).toEqual([
             'appearance',
+            'appRole',
             'avatarUrl',
             'displayName',
             'email',

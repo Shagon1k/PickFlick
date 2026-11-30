@@ -92,7 +92,8 @@ module uses. A global `AuthGuard` protects every route unless it is marked `@Pub
 | achievements            | Versioned Club/personal definitions, computed progress and immutable earned evidence.                                                                                               | Partial — hosted visual acceptance remains open                                               |
 | notifications           | Durable per-recipient events and their write transactions (root), `preferences/`, `inbox/` (projection, read state, refresh stream) and `email-delivery/`.                          | Implemented inbox, Redis invalidation and email dispatcher; provider acceptance gates open    |
 | billing                 | Own checkout, portal, subscription projection, invoice history, signed webhook ledger, reconciliation and account-deletion cancellation.                                            | Implemented locally; sandbox and hosted acceptance pending                                    |
-| Privacy, Administration | See the Roadmap phases.                                                                                                                                                             | Proposed                                                                                      |
+| administration          | Read-only `/admin/overview`: App Admin authorization, consistent aggregate snapshot and existing readiness probes.                                                                  | Implemented locally; verification and hosted acceptance tracked in Phase 21                   |
+| Privacy, Administration | Later operations follow the Roadmap phases.                                                                                                                                         | Proposed                                                                                      |
 
 Copy `apps/backend/src/modules/contact` for a new module; [apps/backend/AGENTS.md](apps/backend/AGENTS.md)
 holds the conventions.
@@ -1314,3 +1315,17 @@ and business actions remain available during broker outages. This repository cha
 authorize shared-environment deployment or production activation. Exact-head hosting and owner
 visual acknowledgment remain pending for #61. Settings preferences UI and email dispatch remain
 with their owning work.
+
+### App Admin overview
+
+The `admin` module serves `GET /admin/overview` with private/no-store caching. Global session
+authentication precedes a service-level database check of ACTIVE/App Admin inside a repeatable-read
+transaction; aggregate reads follow that check. `/admin` renders its shell only after the protected
+projection succeeds. `/account` includes the caller's app role so shared account/mobile navigation
+can expose Admin entry. Navigation grants no access.
+
+The response contains platform totals, UTC activity counts, monthly Pro/Free mix, an explicitly
+estimated MRR, billing projection freshness and existing database/object-storage readiness results.
+It contains no User/Club identifiers, names, private content, provider identifiers or failure bodies.
+There is no Admin stream, cache, new worker or direct provider call. Refresh is explicit; billing
+uses its existing reconciliation process. See [metric definitions and freshness](_docs/phase-21-admin.md#metric-definitions-and-freshness).

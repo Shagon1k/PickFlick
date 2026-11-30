@@ -1,0 +1,45 @@
+.adminShell {
+    padding-top: var(--settings-heading-top-mobile);
+
+    h1 {
+        margin: 0;
+        font: 500 var(--fs-control-title) / var(--lh-tight) var(--font-display);
+    }
+
+    header p:last-child {
+        max-width: 500px;
+        margin-top: var(--gap-sm);
+        font-size: var(--fs-body);
+    }
+}
+
+.adminShell__identity {
+    display: none;
+    max-width: 24ch;
+    text-align: right;
+    overflow-wrap: anywhere;
+
+    strong {
+        display: block;
+        font-size: var(--fs-body-sm);
+        font-weight: 600;
+    }
+
+    span {
+        font: var(--fs-micro) / var(--lh-body) var(--font-mono);
+        color: var(--fg-secondary);
+        text-transform: uppercase;
+    }
+}
+
+@media (width >= 1024px) {
+    .adminShell {
+        grid-template-columns: var(--settings-sidebar-width) minmax(0, 1fr);
+        column-gap: var(--settings-column-gap);
+        padding-top: var(--settings-heading-top);
+    }
+
+    .adminShell__identity {
+        display: block;
+    }
+}

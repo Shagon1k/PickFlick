@@ -13,6 +13,7 @@ import type {
 
 import { handleAccount, isDeletedAccountSession } from './account.ts';
 import { handleAchievements } from './achievements.ts';
+import { handleAdmin } from './admin.ts';
 import { handleBilling } from './billing.ts';
 import { settingsProjection } from './club-projections.ts';
 import { handleClubRatings } from './club-ratings.ts';
@@ -430,6 +431,7 @@ const api = createServer((request, response) => {
     if (
         [
             handleAccount,
+            handleAdmin,
             handleBilling,
             handleDataExports,
             handleRatingsCsv,
