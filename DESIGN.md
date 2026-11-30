@@ -656,7 +656,9 @@ offline, error and saved states. The copy explains eight-member capacity, preser
 participation, and that archived Clubs stay archived. Hub/Manage Club show the restriction and
 link to Subscription for recovery. The choice loads from local account data and stays available
 alongside the Subscription unavailable message when provider refresh fails or billing is disabled.
-Zero/one active Club needs no choice control.
+Zero/one active Club needs no choice control. Manage Club retains Active Session and Finish Session
+controls after Free Club deselection, using the Session and roster permissions for Admins and
+Moderators. New-work restrictions still apply to creation, imports and invitations.
 
 Cancel at period end and Resume subscription use the shared confirmation dialog with typed
 `CONFIRM`, pending/error feedback, keyboard dismissal, focus return and offline handling.

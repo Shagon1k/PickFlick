@@ -538,3 +538,27 @@ provider operations. Existing Phase 19 privacy/legal and #94 activation gates re
   disposable directory. No application or test assertions were changed to handle that interference.
 - Hosted exact-head preview, owner visual review and actual Stripe sandbox cancellation/resumption
   parity remain outside this fix round's evidence.
+
+### Review fix round 2 — Manage Club existing Session controls
+
+The overlapping General and Spec findings on source commit
+`162f84c32c791fed404ef17617ac1a8f65d1060e` identify the same Manage Club loader restriction.
+Both loaders now fetch Session permissions for Admins and Moderators independently of the Club's
+new-work permission. The existing Session/roster projections still decide which controls render;
+creation, past imports and invitation restrictions are unchanged.
+
+- The new deselection browser regression fails on the pinned source because Cancel Session is
+  absent. The existing phase-advancement flow passes with and without deselection after the fix.
+- `pnpm verify` passes on Node 24.15.0 / pnpm 11.25.0: dependency audit, lint, Knip, formatting,
+  type checks, all 786 unit tests and production builds.
+- Browser coverage verifies phase advancement with and without deselection, Admin/Moderator
+  cancellation, participant removal and Finish Session controls at 390/1440, blocked invitation
+  creation, axe and overflow. A denied Session keeps the Open Session fallback without management
+  controls.
+- In the pinned Playwright 1.63.0 image, 278 of 279 broad checks pass (the full 277 smoke/visual
+  selection plus both phase-advancement cases). The existing two-client Nomination check times out
+  opening its phase-control menu; three unchanged isolated repetitions then pass. All runs disable
+  retries; no baseline, tolerance, assertion or timeout was relaxed for that failure.
+- Hosted exact-head preview, owner visual review and actual Stripe sandbox parity remain
+  unverified. Backend permissions, dependencies, schema, migrations, environment variables and
+  infrastructure configuration are unchanged.
