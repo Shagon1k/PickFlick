@@ -35,21 +35,21 @@ flowchart LR
   EmailWorker --> Email
   Email -->|signed webhook| API
   API --> Catalog["PoiskKino + TheTVDB / TMDB"]
-  Worker["Nomination deadline worker"] --> DB
+  Worker["Deadline and Club inactivity worker"] --> DB
   API --> Stripe["Stripe Managed Payments (sandbox adapter)"]
 ```
 
-| Concern    | Direction                                                                                    | State                                                                                                                                     | ADR               |
-| ---------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| Shape      | pnpm monorepo, frontend, backend, deadline and email workers plus a one-shot release job.    | Active                                                                                                                                    | ADR-014           |
-| Frontend   | Next.js App Router, server components and server actions, UI kit on unstyled Mantine.        | Partial — public/auth, Clubs, catalog and Session flows through Session Rating and completion; later product routes Proposed              | ADR-013           |
-| Backend    | NestJS feature modules, zod-validated REST, Better Auth database sessions.                   | Partial — auth, Clubs, Contact, health, catalog and Sessions through Session Rating and completion; later modules Proposed                | ADR-002, 010, 011 |
-| Validation | zod request schemas in `@pickflick/contracts`, shared by backend and forms.                  | Active                                                                                                                                    | ADR-012           |
-| Data       | PostgreSQL through reviewed Prisma migrations; SQL constraints for invariants.               | Partial — identity, Clubs, catalog, Session roster, Nomination, Selection and durable result/notification intent; later entities Proposed | ADR-003           |
-| Objects    | S3-compatible storage for avatars, catalog images and exports.                               | Active — private Club/personal avatars, catalog images and expiring personal archives                                                     | —                 |
-| Background | Session-row deadlines polled by the backend worker; no scheduling table or queue dependency. | Active                                                                                                                                    | ADR-018           |
-| Real-time  | Session progress polls every five seconds; notification changes use Redis Pub/Sub and SSE.   | Active                                                                                                                                    | —                 |
-| Delivery   | Dokploy UAT and production, source-built Compose, UAT-proven SemVer promotion.               | Partial — repository-verified; live production not provisioned                                                                            | ADR-007, 008      |
+| Concern    | Direction                                                                                  | State                                                                                                                                     | ADR               |
+| ---------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Shape      | pnpm monorepo, frontend, backend, deadline and email workers plus a one-shot release job.  | Active                                                                                                                                    | ADR-014           |
+| Frontend   | Next.js App Router, server components and server actions, UI kit on unstyled Mantine.      | Partial — public/auth, Clubs, catalog and Session flows through Session Rating and completion; later product routes Proposed              | ADR-013           |
+| Backend    | NestJS feature modules, zod-validated REST, Better Auth database sessions.                 | Partial — auth, Clubs, Contact, health, catalog and Sessions through Session Rating and completion; later modules Proposed                | ADR-002, 010, 011 |
+| Validation | zod request schemas in `@pickflick/contracts`, shared by backend and forms.                | Active                                                                                                                                    | ADR-012           |
+| Data       | PostgreSQL through reviewed Prisma migrations; SQL constraints for invariants.             | Partial — identity, Clubs, catalog, Session roster, Nomination, Selection and durable result/notification intent; later entities Proposed | ADR-003           |
+| Objects    | S3-compatible storage for avatars, catalog images and exports.                             | Active — private Club/personal avatars, catalog images and expiring personal archives                                                     | —                 |
+| Background | Session deadlines and Club activity polled by the existing worker; no queue dependency.    | Active                                                                                                                                    | ADR-018           |
+| Real-time  | Session progress polls every five seconds; notification changes use Redis Pub/Sub and SSE. | Active                                                                                                                                    | —                 |
+| Delivery   | Dokploy UAT and production, source-built Compose, UAT-proven SemVer promotion.             | Partial — repository-verified; live production not provisioned                                                                            | ADR-007, 008      |
 
 ## 2. Repository
 
@@ -81,7 +81,7 @@ module uses. A global `AuthGuard` protects every route unless it is marked `@Pub
 | account                 | Own profile, read-only provider/email projection, personal Appearance and private avatar lifecycle.                                                                                 | Implemented locally; hosted acceptance pending                                                |
 | data-exports            | Durable own-data archive jobs, manifest, private attempt objects, signed authenticated downloads and expiry cleanup.                                                                | Active — engineering verified; legal/privacy checkpoints remain separate                      |
 | auth                    | Better Auth (Google, Apple behind a gate), database sessions, suspension, App roles.                                                                                                | Partial — Apple not activated                                                                 |
-| clubs                   | Club creation, Hub projection, members, settings, avatar, roles, removal, archive/reactivate, leave, delete, audit.                                                                 | Active                                                                                        |
+| clubs                   | Club creation, Hub projection, members, settings, avatar, roles, removal, archive/reactivate, inactivity reconciliation, leave, delete, audit.                                      | Active                                                                                        |
 | contact                 | `POST /contact`, rate-limited, sent directly through the email module.                                                                                                              | Active                                                                                        |
 | email                   | Resend client; a logging stub when delivery is disabled.                                                                                                                            | Active                                                                                        |
 | storage                 | S3 put/get/delete/ping (AWS SDK).                                                                                                                                                   | Active                                                                                        |
@@ -171,7 +171,7 @@ calls the backend Movie endpoint. [Add a feature end to end](_docs/adding-a-feat
 
 The schema (`packages/database/prisma/schema.prisma` and its reviewed migrations) holds `User`,
 `AccountAvatarObject`, `ProviderAccount`, `AuthSession`, `AuthVerification`, `AuthRateLimit`, `Club`, `Membership`,
-`ClubAuditEvent`, `ClubInvite`, `Session`, `SessionParticipant`, `Nomination`,
+`ClubAuditEvent`, `ClubInactivityDecision`, `ClubInvite`, `Session`, `SessionParticipant`, `Nomination`,
 `SelectionBallot`, `SelectionScore`, `SessionRating`, `NominationDeadlineDecision`,
 `SessionProgressEvent`, `Movie`, `MovieExternalId`, `MovieDetailsCache`, `MovieSearchCache`,
 `PersonalMovieRating`, `WatchlistItem`, `AchievementAward`, `Notification`, `NotificationPreference`
@@ -429,7 +429,7 @@ revalidated preference, not an authorization relation; account deletion clears i
 include it. Free Club selection gates new Sessions, past imports and invitations; existing Session
 management keeps its role, lifecycle, Admin and member-limit checks without requiring selection.
 The existing Club access/entitlement functions enforce Free/Pro limits, with 180/360-day
-inactivity grace projected for #74. Automatic inactivity archiving is not implemented. Current
+inactivity grace used by the Club inactivity worker. Current
 During/After visibility rules and all Overview statistics remain available on both plans.
 
 `PUT /billing/cancellation` accepts `{ cancelAtPeriodEnd, confirmation: "CONFIRM" }` for the
@@ -1204,6 +1204,32 @@ its existing statistics summary above the Achievements tab. An async summary com
 content render concurrently, with independent read-failure recovery and a shared timeout policy. Hosted preview and
 owner visual acceptance are still pending.
 
+### Club inactivity
+
+The existing deadline worker also reconciles active, non-deleted Clubs. `Club.lastActivityAt` is
+the durable schedule, indexed with lifecycle. Creation, successful audited Club/Session commands,
+Nomination submissions, Selection ballots and Session Ratings advance it inside their existing
+Club lock and transaction. Reads, personal Library activity, automatic phase transitions and
+billing reconciliation do not. The additive migration backfills the latest creation, audit and
+submission timestamp; later audit retention cannot erase this clock.
+
+Each candidate is rechecked under the Club row lock using the current Admin's subscription
+projection and the poll's clock: 180 days Free / 360 days Pro. The final seven days produce an
+Admin warning. Expiry sets `ARCHIVED` and notifies all active members, including the Admin.
+`ClubInactivityDecision` records the system action without attributing it to a human. Its unique
+Club/activity/interval/stage key deduplicates warnings and archive decisions. Decision, lifecycle
+and notification intent commit atomically; open Session progress versions advance so mounted pages
+refresh their read-only controls. The next poll retries a failed transaction. A missed
+warning window does not delay an overdue archive. Existing preferences and email suppression
+still apply. Safe `inactivity.outcome` / `inactivity.failure` logs contain IDs and bounded errors.
+
+The worker never deletes data or changes ownership, membership or subscription state. The
+existing Admin-only reactivation checks the administered-Club limit and records fresh activity.
+Restored Pro alone never reactivates a Club. The API and worker require migration 51 before
+starting. There is no new process, provider call, dependency or environment variable. Local
+engineering evidence lives in the [Phase 20 reference](_docs/phase-20-billing.md#inactive-clubs--74);
+exact-SHA hosted owner acceptance remains separate.
+
 ### Durable notification intent
 
 Phase 18 adds `SESSION_PARTICIPANT_REMOVED` with additive enum and notification-shape migrations.
@@ -1244,8 +1270,7 @@ history. Recipient deletion cascades private notifications, attempts and prefere
 projection checks the recipient's current account, Club Membership, source existence, award owner
 and saved privacy classification before returning static copy and a canonical relative link.
 Deleted/private sources share one unavailable message without a link or exposed entity UUID.
-Private Club awards only fan out to current Admins/Moderators. Inactivity and billing have event
-contracts but no producers here. No worker, broker, provider call, environment or dependency is
+Private Club awards only fan out to current Admins/Moderators. Inactivity is produced by the Club worker above; billing is produced by the billing module. No worker, broker, provider call, environment or dependency is
 added. #61 owns inbox/read state/SSE; #62 owns templates, authorization rechecks at send time,
 provider idempotency using Notification UUIDs, retries and suppression.
 

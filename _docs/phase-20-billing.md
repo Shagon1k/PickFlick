@@ -1,6 +1,6 @@
 # Phase 20 billing preparation
 
-Working reference for [#70](https://github.com/Shagon1k/PickFlick/issues/70), [#71](https://github.com/Shagon1k/PickFlick/issues/71), [#72](https://github.com/Shagon1k/PickFlick/issues/72) and [#73](https://github.com/Shagon1k/PickFlick/issues/73). Project 3 owns live
+Working reference for [#70](https://github.com/Shagon1k/PickFlick/issues/70), [#71](https://github.com/Shagon1k/PickFlick/issues/71), [#72](https://github.com/Shagon1k/PickFlick/issues/72), [#73](https://github.com/Shagon1k/PickFlick/issues/73) and [#74](https://github.com/Shagon1k/PickFlick/issues/74). Project 3 owns live
 status. [Roadmap](../ROADMAP.md#phase-20--subscription--entitlements--in-progress) owns phase
 acceptance; [ADR-021](decisions/README.md#adr-021--use-stripe-managed-payments-through-a-billing-adapter)
 holds the accepted integration boundary.
@@ -562,3 +562,68 @@ creation, past imports and invitation restrictions are unchanged.
 - Hosted exact-head preview, owner visual review and actual Stripe sandbox parity remain
   unverified. Backend permissions, dependencies, schema, migrations, environment variables and
   infrastructure configuration are unchanged.
+
+## Inactive Clubs — #74
+
+Run `r_204450a55b126b0781fe` uses the managed branch
+`PF-74_20-5-archive-reactivate-inactive-clubs`. Both native blockers (#62 and #73) are closed.
+The issue's 90/180-day wording is stale: the owner-approved Roadmap and existing entitlement
+contract specify 180 days Free / 360 days Pro. Those values govern this implementation.
+
+The existing deadline worker reconciles Club activity without a queue or new process. Club
+creation, successful audited Club/Session commands, nominations, Selection ballots and Session
+Ratings reset the clock. Reads, personal Library changes, automatic phase changes and billing
+reconciliation do not. A persisted activity timestamp survives audit retention; the migration
+backfills it from creation, audit and submission timestamps.
+
+During the final seven days, the current Admin receives one inactivity warning per activity
+period and plan interval. At expiry, a system decision archives the Club and notifies active
+members, including the Admin. Existing notification preferences govern in-app and email delivery.
+If a restart or downgrade skips the warning window, reconciliation archives with the archive
+notice; it does not promise seven extra days. Deleted and archived Clubs are excluded.
+
+The Club lock serializes decisions with member commands and reactivation. Decision, lifecycle and
+notification intent commit together; failure rolls back all three. Reactivation retains the
+existing Admin authorization and administered-Club limit, resets activity, and preserves history,
+membership, ownership and subscription state. No automatic deletion or billing-provider mutation
+is included.
+
+UI scope reuses the existing Hub status banner and Manage Club Danger Zone. Canonical sources:
+`app.html` Manage Club, `settings.html`, `pricing.html`, the prototype design contract and responsive
+baselines, plus the Roadmap's later plan clarifications. No new layout or design baseline is
+proposed. The prototype has no dedicated archived variant; the existing archived Settings
+baselines and Roadmap lifecycle rules govern that state. Compare reference and implementation at 390px and 1440px; test archived read-only access,
+keyboard reactivation, plan-limit errors, accessibility and overflow.
+
+Engineering verification — 2026-11-30:
+
+- `pnpm verify` passes on Node 24.15.0 / pnpm 11.25.0: production audit (zero High/Critical),
+  ESLint/Stylelint, Knip, formatting, all type checks, 786 unit tests in 80 files, and both
+  production builds. Follow-up root TypeScript and focused lint checks also pass.
+- All 135 focused PostgreSQL/API tests pass across 14 Club, Session and notification files.
+  A final 23-test run repeats the 12 lifecycle cases and 11 email-dispatcher cases after adding
+  open-Session progress invalidation; all pass. The 15 deadline tests also pass with an explicit
+  assertion that automatic decisions leave Club activity unchanged.
+- All 51 migrations replay on fresh disposable PostgreSQL. A separate upgrade fixture proves
+  creation/audit/nomination/ballot/rating clock backfills (2020–2024) and unchanged history counts.
+  No shared database is migrated or reset.
+- Built worker smoke passes startup, overdue deadline execution, restart idempotence and graceful
+  shutdown. `pnpm deploy:check` and `git diff --check` pass; nothing is deployed.
+- All 27 Club Settings browser checks pass without retries in the digest-pinned Playwright
+  1.63.0 noble image, using Node 24.15.0 / pnpm 11.25.0. The selection includes eight unchanged
+  screenshot baselines, keyboard reactivation, archived Member history, axe and overflow checks.
+- Both canonical `app.html` Manage Club and the rendered archived implementation were visually
+  inspected at 390px and 1440px. Desktop paired cards become a phone stack; the existing Call Sheet,
+  read-only banner, disabled settings and Admin reactivation control remain intact. Settings and
+  Pricing references were also rendered; later Roadmap plan values override their fixture copy.
+  No screenshot baseline or production frontend layout changes are included.
+- Gitleaks 8.30.1 staged scanning passes with no findings. Disposable PostgreSQL and browser
+  containers are removed after verification; the managed worktree remains for review.
+
+Notification evidence uses synthetic recipients and a stubbed email provider. Live Resend delivery,
+hosted preview and owner acknowledgment are not established by these checks.
+
+No managed preview provisioning tool or PR preview workflow is available in this run. The existing
+Compose preview needs externally provisioned hosting and secret-store configuration; neither was
+changed. Hosted acceptance remains open: publish the final head SHA to preview and obtain the owner's
+visual acknowledgment before accepting #74. A Draft PR and local screenshots do not satisfy it.

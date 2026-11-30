@@ -125,7 +125,7 @@ export const NOTIFICATION_COPY: Record<TNotificationEvent, INotificationCopy> = 
     CLUB_INACTIVITY_WARNING: {
         subject: 'A Club needs activity to stay active',
         title: 'Keep the projector running.',
-        body: 'A Club needs activity to stay active. Open PickFlick to review its status and available next steps.',
+        body: 'A Club is nearing its inactivity limit: 180 days on Free or 360 days on Pro. In the final seven days, a successful Club or Session action keeps it active. Reading alone does not. If archived, its history stays available and its Admin can reactivate it within plan limits.',
         category: 'Club service notice',
         action: 'Review Club',
     },

@@ -112,6 +112,11 @@ describe('Nominations', () => {
         expect(provider.fetchDetails).not.toHaveBeenCalled();
     });
     it('should serialize submissions and enforce database uniqueness without service locks', async () => {
+        const inactiveAt = new Date('2020-01-01T00:00:00Z');
+        await api.prisma.club.update({
+            where: { id: clubId },
+            data: { lastActivityAt: inactiveAt },
+        });
         const responses = await Promise.all([submit(), submit(member, movies[1])]);
         expect(responses.map((response) => response.status).toSorted((a, b) => a - b)).toEqual([
             201, 409,
@@ -129,6 +134,8 @@ describe('Nominations', () => {
             nominatedCount: 1,
             canSubmit: false,
         });
+        const activeClub = await api.prisma.club.findUniqueOrThrow({ where: { id: clubId } });
+        expect(activeClub.lastActivityAt.getTime()).toBeGreaterThan(inactiveAt.getTime());
     });
     it('should reject unauthenticated, nonmember, nonparticipant, invalid and unknown Movie submissions', async () => {
         await api.expectStatus(401, `/sessions/${sessionId}/nominations`, {

@@ -3,6 +3,7 @@ import type { IClubAccess, TClubLifecycle } from '@pickflick/contracts';
 import type { Prisma } from '@pickflick/database';
 
 import { recordAuditNotifications } from '../../notifications/notification-producers.js';
+import { recordClubActivity } from './club-activity.js';
 import { getClubEntitlements, getUserEntitlements, needsFreeClubSelection } from './club-tiers.js';
 
 const clubColumns = {
@@ -73,6 +74,7 @@ export async function recordAudit(
     event: TAuditEvent,
 ): Promise<void> {
     const audit = await transaction.clubAuditEvent.create({ data: { ...event, changed: true } });
+    await recordClubActivity(transaction, event.clubId);
     await recordAuditNotifications(transaction, audit);
 }
 

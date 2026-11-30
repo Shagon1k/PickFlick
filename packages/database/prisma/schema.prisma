@@ -319,28 +319,45 @@ model AuthRateLimit {
 }
 
 model Club {
+  lastActivityAt              DateTime                 @default(now()) @db.Timestamptz(3)
+  inactivityDecisions         ClubInactivityDecision[]
   achievements                AchievementAward[]
-  id                          String             @id @db.Uuid
+  id                          String                   @id @db.Uuid
   name                        String
   description                 String?
   avatarObjectKey             String?
-  lifecycle                   ClubLifecycle      @default(ACTIVE)
-  selectionScaleMin           Int                @default(0)
-  selectionScaleMax           Int                @default(5)
-  showNominationsBeforeSubmit Boolean            @default(true)
-  showNominationAuthorsDuring Boolean            @default(true)
-  showNominationAuthorsAfter  Boolean            @default(true)
-  showSelectionScoresDuring   Boolean            @default(false)
-  showSelectionScoresAfter    Boolean            @default(false)
-  showRatingsDuring           Boolean            @default(false)
-  showRatingsAfter            Boolean            @default(true)
-  deletedAt                   DateTime?          @db.Timestamptz(3)
-  createdAt                   DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt                   DateTime           @updatedAt @db.Timestamptz(3)
+  lifecycle                   ClubLifecycle            @default(ACTIVE)
+  selectionScaleMin           Int                      @default(0)
+  selectionScaleMax           Int                      @default(5)
+  showNominationsBeforeSubmit Boolean                  @default(true)
+  showNominationAuthorsDuring Boolean                  @default(true)
+  showNominationAuthorsAfter  Boolean                  @default(true)
+  showSelectionScoresDuring   Boolean                  @default(false)
+  showSelectionScoresAfter    Boolean                  @default(false)
+  showRatingsDuring           Boolean                  @default(false)
+  showRatingsAfter            Boolean                  @default(true)
+  deletedAt                   DateTime?                @db.Timestamptz(3)
+  createdAt                   DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt                   DateTime                 @updatedAt @db.Timestamptz(3)
   memberships                 Membership[]
   sessions                    Session[]
   auditEvents                 ClubAuditEvent[]
   invitations                 ClubInvite[]
+
+  @@index([lifecycle, lastActivityAt])
+}
+
+// System decisions have no human actor. Replays share one decision per inactivity period.
+model ClubInactivityDecision {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clubId     String   @db.Uuid
+  activityAt DateTime @db.Timestamptz(3)
+  graceDays  Int
+  stage      String   @db.VarChar(10)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  club       Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, activityAt, graceDays, stage])
 }
 
 model AchievementAward {

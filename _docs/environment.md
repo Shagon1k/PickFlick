@@ -321,6 +321,19 @@ disabled. Each container has its own tmpfs. SIGTERM/SIGINT stop new work and fin
 transaction before Prisma disconnects. Decision and recipient records are durable intent that the
 inbox and the email worker deliver.
 
+The same process reconciles Club inactivity after Nomination deadlines. Apply migration 51 before
+starting the API and worker. `Club.lastActivityAt` is the schedule: meaningful Club/Session commands
+and participant submissions reset it; reads and background transitions do not. Free/Pro grace is
+180/360 days, with an Admin warning in the final seven days. Expiry archives without deleting
+Club data; a missed warning window does not extend grace.
+
+`inactivity.outcome` records the Club ID and `WARNING` or `ARCHIVED`; `inactivity.failure` records
+the Club ID and safe error classification. Check database health/schema compatibility when failures
+recur. Decisions and notification intent roll back together and retry on the next poll. Inspect
+`ClubInactivityDecision` by Club ID to confirm the activity timestamp, interval, stage and decision
+time. Do not reset or delete decisions to replay notifications. Reactivation uses the existing
+Admin-only Manage Club action and checks current plan limits. No new service or variable is needed.
+
 ## Session progress
 
 `GET /sessions/:sessionId/progress` returns the committed progress version to current Club members

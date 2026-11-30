@@ -4,6 +4,7 @@ import type { Prisma } from '@pickflick/database';
 
 import { getAccountAvatarUrl } from '../../account/account-avatar-path.js';
 import { assertActive, type TMembership } from '../../clubs/access/club-access.js';
+import { recordClubActivity } from '../../clubs/access/club-activity.js';
 import { getParticipantAvatarPath } from '../../clubs/participant-avatars/participant-avatar-path.js';
 import { Transactions } from '../../notifications/transactions.js';
 import { assertManager, predatesMembership, recordSessionAction } from '../session-access.js';
@@ -153,6 +154,7 @@ export class RatingService {
                 update: data,
             });
             await completeRating(tx, id);
+            await recordClubActivity(tx, session.clubId);
         });
     }
 
