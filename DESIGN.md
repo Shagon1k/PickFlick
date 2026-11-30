@@ -252,7 +252,7 @@ All canonical screens are MVP and approved as direction.
 | `/library`                          | Search personal Ratings and Watchlist; personal statistics and achievements.                                                                                                                                                                                                          | [library.html](_docs/design/prototypes/library.html)                                     | Active — searchable Ratings/Watchlist tables with sortable headers and shared editors; statistics and achievement shelves | Exact-SHA hosted preview and owner review pending                                 |
 | `/movies/[movieId]`                 | Inspect a film, edit Personal Rating and Watchlist, discover related films.                                                                                                                                                                                                           | [movie-details.html](_docs/design/prototypes/movie-details.html)                         | Details, trailer player, links, Personal Rating and Watchlist priority editors implemented                                | Details accepted 2026-10-23; editor QA recorded in Phase 15; owner review pending |
 | `/settings`                         | Profile, notifications, subscription, Privacy & data, import/export.                                                                                                                                                                                                                  | [settings.html](_docs/design/prototypes/settings.html)                                   | Partial — Profile, Appearance, CSV, privacy/archive, deletion and Subscription; Notifications Proposed                    | Local 390/1440 checks passed; hosted owner review pending                         |
-| `/admin`                            | Read-only protected overview, aggregate activity, subscription mix, health and freshness.                                                                                                                                                                                             | [admin-panel.html](_docs/design/prototypes/admin-panel.html)                             | Overview implemented locally; management panels remain Proposed                                                           | Local verification and hosted owner acknowledgment tracked in Phase 21            |
+| `/admin`                            | Protected overview, operational summaries and searchable Users with typed suspend/reinstate confirmations.                                                                                                                                                                            | [admin-panel.html](_docs/design/prototypes/admin-panel.html)                             | Active — overview and User search/status; Club and settings panels remain Proposed                                        | Local verification and hosted owner acknowledgment tracked in Phase 21            |
 | `not-found`, `error`                | Recover from missing routes and failures. Signed-in visitors get the product shell with Back to Hub (500 adds Try again); signed-out visitors get the public shell with Back to main. If the root layout itself fails, a plain Projector Malfunction page with Try again replaces it. | [error.html](_docs/design/prototypes/error.html)                                         | Done                                                                                                                      | Passed locally                                                                    |
 
 "Passed locally" means the Playwright suite passes at 390 and 1440 pixels plus overflow checks at
@@ -1223,3 +1223,18 @@ scrolling Table and Refresh control. Offline refresh preserves the snapshot and 
 unauthorized or failed initial reads reveal no Admin chrome or metrics. See
 [Phase 21 evidence](_docs/phase-21-admin.md) for source comparison and the outstanding exact-head
 hosted owner review. Future management panels and their actions remain Proposed.
+
+### App Admin Users
+
+`/admin?tab=users` implements the canonical Admin Users panel in the protected shell. Desktop
+retains full-width search, status/count controls and User, Role, Tier, Clubs, Joined, Status and
+action columns. Mobile stacks search above the status/count row and bounds horizontal scrolling
+to the table. The shared management-table variant preserves column width and accessible caption
+semantics. Pagination and refresh reflect the server's bounded results.
+
+Both suspension and reinstatement require the current typed name, following Roadmap Phase 21.
+Dialog copy names sign-out and new-sign-in effects. Input and the request identity survive failure
+for retry; completion reports session revocation or reinstatement without extra profile data.
+Dialogs trap focus, return to the row action and fall back to search when filtering removes it.
+The prototype's Support role remains fixture-only. See [Phase 21 source comparison and checks](_docs/phase-21-admin.md#user-suspension-and-reinstatement--76);
+exact-head hosted owner visual acceptance remains pending.

@@ -99,14 +99,18 @@ flowchart LR
 - `AuthGuard` is registered globally, so a new route is protected unless you add `@Public()`.
   Handlers read the User with `@CurrentUser()`.
 - `resolveUser` looks up the session, then the User's current status and app role. A suspended
-  User's sessions are deleted on the spot, so suspension takes effect on the next request.
+  User's sessions are deleted on the spot. Admin suspension now revokes all sessions atomically
+  with its status change and audit receipt, so subsequent requests fail immediately. The
+  AuthSession database trigger also requires an ACTIVE owner under a share lock, serializing
+  racing sign-in/session refresh with suspension. Reinstatement requires a new sign-in; revoked
+  sessions never return.
 - `get-session` runs the same check first, so the frontend stops showing a suspended person as
   signed in.
 - Club access is decided in the Clubs service from the database, not from anything the client
   sends. A Club you are not an active member of answers `404`, and App Admin grants no Club rights.
   `GET /admin/overview` additionally requires an ACTIVE App Admin, re-read by the service before
   aggregate queries and health probes. `/account` exposes the caller's read-only app role for
-  navigation. `/admin` is an exact allowed sign-in return target; signing in never grants its role.
+  navigation. `/admin` and `/admin?tab=users` are exact allowed sign-in return targets; signing in never grants its role.
 
 ## Reauthentication for account deletion
 

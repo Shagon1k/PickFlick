@@ -4,6 +4,7 @@ describe('resolveAuthReturnTarget', () => {
     it.each([
         '/app',
         '/admin',
+        '/admin?tab=users',
         '/settings?tab=privacy&deletion=confirm',
         '/clubs/10000000-0000-4000-8000-000000000031/ratings',
         '/clubs/10000000-0000-4000-8000-000000000031/ratings?sort=title&page=2',
@@ -34,6 +35,8 @@ describe('resolveAuthReturnTarget', () => {
         '/app?next=https://evil.example',
         '/admin?appRole=APP_ADMIN',
         '/admin/stream',
+        '/admin?tab=users&next=//evil.example',
+        '/admin?tab=users&tab=users',
         '/settings?tab=privacy&deletion=confirm&next=//evil.example',
         '/settings?tab=privacy&deletion=confirm#hidden',
         '/settings?tab=privacy&deletion=confirm&deletion=confirm',

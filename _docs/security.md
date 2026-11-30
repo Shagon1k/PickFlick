@@ -72,6 +72,12 @@ A forged request from another site needs the session cookie, and several layers 
   or probing health. Browser role/identity selectors are ignored. Its private/no-store projection
   contains counts and bounded health/freshness values only; no entity identities, provider IDs,
   private content or failure bodies. There is no Admin SSE endpoint.
+- Admin User reads and status commands recheck ACTIVE/App Admin in their database transaction.
+  Typed-name confirmation, ordered User locks and UUID audit receipts protect status changes and
+  lost-response retries. Suspension atomically revokes all AuthSessions; a database owner-status
+  trigger serializes concurrent session writes. Reinstatement restores only sign-in eligibility.
+  Audit rows contain UUID references and bounded outcomes, never copied profile data or tokens;
+  PostgreSQL rejects updates. Own archives omit peer UUIDs. Retention scheduling remains #78.
 - Shared Session URLs require current Club Membership to disclose details. Joining additionally
   requires an active Club and an open Session; operator removal blocks self-join. Responses lock
   Club → Session, affect only the caller's participant row, and never create Membership. Pending

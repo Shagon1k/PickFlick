@@ -92,7 +92,7 @@ module uses. A global `AuthGuard` protects every route unless it is marked `@Pub
 | achievements            | Versioned Club/personal definitions, computed progress and immutable earned evidence.                                                                                               | Partial — hosted visual acceptance remains open                                               |
 | notifications           | Durable per-recipient events and their write transactions (root), `preferences/`, `inbox/` (projection, read state, refresh stream) and `email-delivery/`.                          | Implemented inbox, Redis invalidation and email dispatcher; provider acceptance gates open    |
 | billing                 | Own checkout, portal, subscription projection, invoice history, signed webhook ledger, reconciliation and account-deletion cancellation.                                            | Implemented locally; sandbox and hosted acceptance pending                                    |
-| administration          | Read-only `/admin/overview`: App Admin authorization, consistent aggregate snapshot and existing readiness probes.                                                                  | Implemented locally; verification and hosted acceptance tracked in Phase 21                   |
+| administration          | `admin` module: protected overview, bounded User search, audited suspend/reinstate commands and atomic session revocation.                                                          | Active — locally verified; exact-head hosted owner acceptance tracked in Phase 21             |
 | Privacy, Administration | Later operations follow the Roadmap phases.                                                                                                                                         | Proposed                                                                                      |
 
 Copy `apps/backend/src/modules/contact` for a new module; [apps/backend/AGENTS.md](apps/backend/AGENTS.md)
@@ -1329,3 +1329,26 @@ estimated MRR, billing projection freshness and existing database/object-storage
 It contains no User/Club identifiers, names, private content, provider identifiers or failure bodies.
 There is no Admin stream, cache, new worker or direct provider call. Refresh is explicit; billing
 uses its existing reconciliation process. See [metric definitions and freshness](_docs/phase-21-admin.md#metric-definitions-and-freshness).
+
+### App Admin User operations
+
+`GET /admin/users` rechecks ACTIVE/App Admin before a bounded, repeatable-read name/email/status
+search. Its strict shared query and 25-row projection expose only account identification, app
+role/status, registration time, current plan and live Membership count. It excludes ANONYMIZED
+accounts and deleted Clubs and makes no provider calls.
+
+`PUT /admin/users/:userId/status` locks actor/target User rows in UUID order, rechecks the actor,
+compares the exact typed display name, changes only account status, revokes all sessions on
+suspension and writes AdminAuditEvent atomically. The caller's UUID request ID is its receipt key;
+replays return the original outcome and cannot undo a later command. Reinstatement requires new
+sign-in and grants no roles, Memberships or restored sessions. Audit rows retain only UUID
+references, action, changed flag, revoked count and timestamp; updates are rejected in PostgreSQL.
+Personal archives include own outcomes without peer UUIDs. Audit retention remains #78.
+
+Migration `20261130000000_admin_user_status` also share-locks and requires an ACTIVE User for
+AuthSession inserts/updates. This serializes racing sign-ins with suspension. Existing request
+and stream authorization remains authoritative; already-authorized work is not cancelled.
+Both Admin APIs use private/no-store responses. `/admin?tab=users` reuses the protected shell and
+shared controls with server filtering/paging and typed confirmations for both status directions.
+No new dependency, environment setting, worker, provider call or Club/billing mutation is added.
+See [Phase 21 interfaces and verification](_docs/phase-21-admin.md#user-suspension-and-reinstatement--76).

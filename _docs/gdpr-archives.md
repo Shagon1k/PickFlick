@@ -62,6 +62,7 @@ when the referenced nomination belongs to a peer. Session Ratings and Personal R
 | `auditEvents`             | Events involving the requester as actor or subject: `id`, `clubId`, `sessionId`, `action`, `changed`, `createdAt`; no peer attribution                                    |
 | `roleChanges`             | Events with the requester as subject: `id`, `clubId`, `action`, `previousRole`, `nextRole`, `createdAt`                                                                   |
 | `subscription`            | Own provider/customer/subscription/price IDs, plan/status, period bounds, paid-through date, scheduled cancellation and created/updated timestamps; null before checkout. |
+| `adminAudit`              | Own App Admin audit outcomes: `id`, `action`, `changed`, `revokedSessions`, `createdAt`; actor/target peer UUIDs are omitted.                                             |
 | `billingAudit`            | Own billing action and event timestamp; no checkout request identities or authenticated provider URLs.                                                                    |
 | `billingEvents`           | Own customer-scoped event ID, normalized kind, occurrence/receipt/processing times, state and bounded failure code. No provider payload or peer records.                  |
 | `exportJobs`              | Own `id`, `status`, `attemptCount`, `createdAt`, `completedAt`, `expiresAt`, `failure` at snapshot time                                                                   |

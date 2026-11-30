@@ -16,6 +16,7 @@ export interface IConfirmDialogProps {
     cancelLabel?: string;
     isPending: boolean;
     tone?: 'neutral' | 'danger';
+    variant?: 'default' | 'management';
     /** Live feedback from the last attempt, rendered inside the dialog. */
     status?: ReactNode;
     children: ReactNode;
@@ -38,6 +39,7 @@ export default function ConfirmDialog({
     status,
     title,
     tone = 'danger',
+    variant = 'default',
     word,
 }: IConfirmDialogProps) {
     const [confirmation, setConfirmation] = useState('');
@@ -70,6 +72,7 @@ export default function ConfirmDialog({
             open={open}
             title={title}
             tone={tone}
+            variant={variant}
         >
             {children}
             <TextInput

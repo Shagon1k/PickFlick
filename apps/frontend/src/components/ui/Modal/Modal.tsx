@@ -17,6 +17,7 @@ export interface IModalProps {
     onExitTransitionEnd?: () => void;
     isDismissible?: boolean;
     tone?: 'neutral' | 'danger';
+    variant?: 'default' | 'management';
 }
 
 export default function Modal({
@@ -28,6 +29,7 @@ export default function Modal({
     open,
     title,
     tone = 'neutral',
+    variant = 'default',
 }: IModalProps) {
     return (
         <MantineModal
@@ -36,7 +38,11 @@ export default function Modal({
                 root: styles.modal__root,
                 overlay: styles.modal__overlay,
                 inner: styles.modal__inner,
-                content: clsx(styles.modal, tone === 'danger' && styles['m-danger']),
+                content: clsx(
+                    styles.modal,
+                    tone === 'danger' && styles['m-danger'],
+                    variant === 'management' && styles['m-management'],
+                ),
                 header: styles.modal__header,
                 title: styles.modal__title,
                 body: styles.modal__body,
@@ -48,9 +54,16 @@ export default function Modal({
             opened={open}
             padding={0}
             returnFocus
-            size="min(440px, calc(100vw - 32px))"
+            size={
+                variant === 'management'
+                    ? 'min(520px, calc(100vw - 32px))'
+                    : 'min(440px, calc(100vw - 32px))'
+            }
             title={title}
-            transitionProps={{ duration: FADE_DURATION_MS, transition: 'fade-down' }}
+            transitionProps={{
+                duration: FADE_DURATION_MS,
+                transition: variant === 'management' ? 'fade' : 'fade-down',
+            }}
             trapFocus
             unstyled
             // The prototype dialog closes through its own actions, Escape, or the overlay.

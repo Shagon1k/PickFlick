@@ -88,6 +88,24 @@ enum SessionParticipantStatus {
   REMOVED
 }
 
+enum AdminAuditAction {
+  USER_SUSPENDED
+  USER_REINSTATED
+}
+
+model AdminAuditEvent {
+  id              String           @id @db.Uuid
+  actorId         String           @db.Uuid
+  targetId        String           @db.Uuid
+  action          AdminAuditAction
+  changed         Boolean
+  revokedSessions Int
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([targetId, createdAt])
+  @@index([createdAt])
+}
+
 model User {
   freeClubId               String?                  @db.Uuid
   subscription             Subscription?

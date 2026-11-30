@@ -1,10 +1,11 @@
-# Phase 21: App Admin overview
+# Phase 21: App Admin operations
 
-This implementation note covers [#75](https://github.com/Shagon1k/PickFlick/issues/75).
+This implementation note covers [#75](https://github.com/Shagon1k/PickFlick/issues/75) and
+[#76](https://github.com/Shagon1k/PickFlick/issues/76).
 Project 3 owns task status. Roadmap Phase 21 owns acceptance; this document does not accept the
 phase or the required owner visual review.
 
-## Boundary
+## Overview boundary — #75
 
 `GET /admin/overview` and `/admin` deliver a read-only operational overview. Existing database
 sessions authenticate requests. The service re-reads the actor's active status and App Admin role
@@ -14,10 +15,12 @@ Users see an access-denied state, anonymous visitors return through Login, and f
 retry without operational data. The existing own-account `/account` projection also includes
 the caller's read-only app role for navigation.
 
-No Admin SSE, user/Club search or management actions are introduced. Unimplemented endpoints return 404. Existing notification SSE remains recipient-scoped and carries no Admin projection. User
-operations belong to #76, Club operations to #77, and settings/audit retention plus expanded job and
-provider indicators to #78. No database schema, migration, environment variable, billing provider call, external
-tracker, role assignment, billing mutation or dependency is added.
+The #75 overview delivery introduced no Admin SSE or user/Club management actions. Existing
+notification SSE remains recipient-scoped and carries no Admin projection. User operations are
+covered below under #76; Club operations belong to #77, and settings/audit retention plus expanded
+job/provider indicators to #78. Unimplemented endpoints return 404. The #75 delivery added no
+schema, migration, environment variable, billing provider call, external tracker, role assignment,
+billing mutation or dependency.
 
 ## Metric definitions and freshness
 
@@ -51,14 +54,14 @@ contract and `responsive-baselines.html` at 390 and 1440. Desktop retains the he
 sidebar, continuous four-cell statistics strip and activity/subscription panels. Mobile has a
 two-by-two statistics grid, stacked panels and a fifth Admin navigation entry with the shared
 film-strip focus/dismissal behavior. Tables scroll locally. Current DESIGN.md header/footer
-refinements supersede the prototype's older header. Only Overview is navigable in this delivery;
+refinements supersede the prototype's older header. Only Overview was navigable in the #75 delivery;
 the prototype's unbuilt management panels are not simulated. Aggregate activity replaces named
 fixture events for privacy; monthly Pro/Free replaces the annual-plan fixture. Health/freshness is
 an additional section required by #75.
 
 ## Verification and acceptance handoff
 
-Verified during the issue-scoped run:
+Verified during the #75 issue-scoped run:
 
 - 24 integration tests across Admin, authentication and account APIs pass against isolated local
   PostgreSQL. Coverage includes forged roles/selectors, anonymous entry, role removal,
@@ -91,3 +94,97 @@ were left running.
 
 The exact pushed head must be hosted on a preview and the owner must acknowledge its visual review
 before #75 can be accepted. A local screenshot or passing CI does not satisfy that checkpoint.
+
+## User suspension and reinstatement — #76
+
+The authorized scope is User search/status, confirmed suspension/reinstatement, immediate
+AuthSession revocation, retry safety and AdminAuditEvent records. Club operations, app settings,
+role assignment, billing mutations and audit retention scheduling remain with their owning issues.
+
+### Interfaces and guarantees
+
+- `GET /admin/users` requires an ACTIVE App Admin in its repeatable-read transaction. Strict
+  queries accept `q` (trimmed, up to 200 characters), `status=ALL|ACTIVE|SUSPENDED` and a positive
+  `page` up to 100,000. Name/email search is literal and case-insensitive. Results exclude
+  ANONYMIZED accounts, sort by name then UUID, clamp stale pages, and return at most 25 rows.
+  Only UUID, name/email for identification, app role, current plan, live Membership count,
+  registration date and status are projected. No photos, provider data or private contributions
+  are read for this projection. Club counts exclude deleted Clubs.
+- `PUT /admin/users/:userId/status` accepts only `{ requestId, status, confirmation }` with a UUID
+  request ID, ACTIVE/SUSPENDED status and the exact current display name. Query selectors reject.
+  The transaction locks actor/target User rows in UUID order and rechecks ACTIVE/App Admin before
+  reading the target or a receipt. It rejects missing/anonymized targets and mismatched names.
+- Status change, deletion of all target AuthSessions and the audit receipt commit together.
+  Reinstatement changes only status; old sessions, Club roles/content and subscriptions are
+  preserved in their intended state. It grants no new Membership or app role. Self-suspension
+  follows the same rules and ends the acting Admin's access too.
+- The request UUID is the audit event's primary key. Repeating the same actor/target/action
+  returns its receipt without repeating the operation, even after a later opposite command.
+  Reusing it for another command returns a conflict. A fresh request for the already-current
+  status records a no-op outcome. Receipts describe the original operation; refresh shows current
+  state. Retention scheduling is #78; once a receipt is purged, its replay guarantee ends.
+- Migration `20261130000000_admin_user_status` adds immutable-on-update AdminAuditEvent rows with
+  actor/target UUIDs, action, changed flag, revoked-session count and timestamp. UUID references
+  survive account anonymization without copying identifying profile data. Deletes remain possible
+  for the separate retention workflow. Personal archives include own audit outcomes with peer
+  UUIDs omitted. No new dependency, environment variable, process or provider request is added.
+- The migration also replaces the AuthSession owner trigger with an ACTIVE check under a User
+  share lock. Session inserts/refreshes serialize with suspension, including callbacks already
+  in flight. Existing auth guards deny subsequent requests with revoked cookies at API, file,
+  progress and stream entry boundaries. An open notification stream rechecks before every signal
+  and at its existing thirty-second heartbeat. Requests authorized before suspension may finish;
+  suspension does not cancel work already running.
+
+### Design comparison
+
+The exact sources are `design/prototypes/admin-panel.html` (Users panel and suspension dialog),
+`design/prototypes/DESIGN.md`, `responsive-baselines.html` and current `DESIGN.md`. The Users view
+uses `/admin?tab=users` in the existing protected shell. Desktop preserves the sidebar, full-width
+search/status/count toolbar and seven-column bordered table. Mobile puts search above the
+status/count row and scrolls only the table. Current shared header/footer and navigation refinements
+supersede the older prototype. The fixture Support role is replaced by User. Both operations use
+typed-name confirmation because Roadmap Phase 21 overrides the prototype's immediate reinstatement.
+
+The implementation reuses TableSearch, Select, Avatar, Button, ConfirmDialog, Alert and bounded
+HorizontalScroll. Table's management variant hides its accessible caption visually, preserves the
+830px column composition and vertically aligns cells. The management dialog variant retains the reference
+header divider, separate revocation warning and stacked mobile actions while reusing the shared
+focus, input and button primitives. Success is announced through a live region; updated row status
+is the visible outcome, following DESIGN.md. Paging and explicit refresh are necessary
+for the bounded server projection. Offline/error feedback preserves confirmation input and its
+request UUID so a lost response can be retried. The action retains an explicit focus destination
+and falls back to search if a status filter removes the row.
+
+### Verification and acceptance handoff
+
+Verified under Node 24.15.0 and pnpm 11.25.0:
+
+- Production dependency audit: no high/critical advisories. Existing lower-severity metadata and
+  the previously approved exception policy remain unchanged.
+- Full ESLint/Stylelint, Knip, Prettier, workspace/test type-check and production builds pass.
+  All 791 unit tests in 80 files pass. These are the components of `pnpm verify`; native command
+  sessions that ended with exit 143 are not recorded as successful runs of that combined command.
+- 45 integration tests pass across Admin, authentication, account, notifications and personal
+  archives against a new isolated local PostgreSQL database with all 52 migrations. A focused
+  seven-test rerun strengthens the race check by observing the session INSERT waiting on a
+  database lock before releasing suspension. Tests cover strict/literal search and paging,
+  anonymous/forged/stale authority, confirmation, anonymized/missing targets, all-session
+  revocation, old-cookie denial, fresh sign-in after reinstatement, preservation of Club/Session/
+  Membership/subscription state, concurrent/lost-response replay, no-op outcomes, audit rollback
+  and immutability, and peer-free archive projection.
+- The Users panel and confirmation dialog were compared with rendered canonical references at
+  390 and 1440px in the pinned Linux Playwright image. Four new captures and the overview's
+  updated desktop sidebar were inspected. The full smoke selection passes 164 tests and the full
+  visual selection passes 130 tests with zero pixel tolerance. The final User-only refinements
+  (32px shared avatars, singular result count and receipt wording) pass all 16 focused Admin
+  behavior checks. Their four focused visual tests also pass with the reviewed final baselines.
+
+Browser selections reuse the base Playwright configuration and a mock-backed production server
+in the pinned image; only automatic web-server startup is disabled. Builds and type generation
+finish before browser runs. Earlier interrupted command sessions, overlapping artifact writers
+and a server whose assets were invalidated by type generation are excluded from passing evidence.
+The isolated PostgreSQL fixture container and its anonymous volume were removed; existing local
+services were preserved.
+
+The exact pushed head must be hosted on preview and the owner must acknowledge the required
+visual review before #76 is accepted. Local checks do not satisfy that owner checkpoint.
