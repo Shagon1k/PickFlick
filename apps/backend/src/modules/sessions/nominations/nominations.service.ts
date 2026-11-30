@@ -11,6 +11,7 @@ import {
     countActiveMembers,
     type TMembership,
 } from '../../clubs/access/club-access.js';
+import { recordClubActivity } from '../../clubs/access/club-activity.js';
 import { MoviesService } from '../../movies/movies.service.js';
 import { Transactions } from '../../notifications/transactions.js';
 import { assertManager, recordSessionAction } from '../session-access.js';
@@ -122,6 +123,7 @@ export class NominationsService {
                 data: { sessionId: id, participantId: participant.id, movieId: input.movieId },
             });
             await completeNomination(tx, id);
+            await recordClubActivity(tx, session.clubId);
         });
     }
 

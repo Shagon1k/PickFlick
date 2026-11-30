@@ -405,6 +405,10 @@ here.
   last in either direction, distinct from zero. Phones retain the labelled local horizontal scroll.
   Film headers wrap at normal word boundaries and retain a longest-word minimum width; whole
   words never split merely to fit the viewport. Extra width stays inside the table's scroll region.
+- Automatic inactivity archiving (#74) reuses the archived status banner and Manage Club's
+  Admin-only Reactivate Club control; it introduces no new layout. Local comparison covers the
+  existing `app.html` Manage Club composition at 390/1440px. Hosted exact-SHA owner review remains
+  required before acceptance.
 - All three views show the same adminless, archived and excess-member notices. Adminless Clubs
   explain the missing owner actions; excess-member Clubs keep history and participation but pause new
   Sessions and invites while roster recovery stays available.

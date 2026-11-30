@@ -139,6 +139,11 @@ describe('Selection ballots', () => {
     });
 
     it('should serialize concurrent submissions and preserve the first committed ballot on retries', async () => {
+        const inactiveAt = new Date('2020-01-01T00:00:00Z');
+        await api.prisma.club.update({
+            where: { id: clubId },
+            data: { lastActivityAt: inactiveAt },
+        });
         const responses = await Promise.all([submit(ballot(0)), submit(ballot(3))]);
         expect(responses.map((response) => response.status).toSorted((a, b) => a - b)).toEqual([
             201, 409,
@@ -160,6 +165,8 @@ describe('Selection ballots', () => {
         const session = await api.prisma.session.findUniqueOrThrow({ where: { id: sessionId } });
         expect(session.progressVersion).toBe(2);
         expect(await api.prisma.sessionProgressEvent.count({ where: { sessionId } })).toBe(1);
+        const activeClub = await api.prisma.club.findUniqueOrThrow({ where: { id: clubId } });
+        expect(activeClub.lastActivityAt.getTime()).toBeGreaterThan(inactiveAt.getTime());
     });
 
     it('should enforce ballot and score uniqueness, scalar bounds and same-Session links in PostgreSQL', async () => {

@@ -105,11 +105,16 @@ describe('NominationDeadlines', () => {
             json: { phaseVersion: 1, confirmation: 'CLOSE' },
         });
     it('should wait for the deadline and then decide once', async () => {
+        const activity = (await api.prisma.club.findUniqueOrThrow({ where: { id: clubId } }))
+            .lastActivityAt;
         expect(await worker.execute(sessionId, new Date(deadline.getTime() - 1))).toBe('STALE');
         expect(await decisions()).toHaveLength(0);
         expect(await worker.execute(sessionId, deadline)).toBe('EMPTY');
         expect(await worker.execute(sessionId, deadline)).toBe('STALE');
         expect(await decisions()).toHaveLength(1);
+        expect(
+            (await api.prisma.club.findUniqueOrThrow({ where: { id: clubId } })).lastActivityAt,
+        ).toEqual(activity);
     });
     it('should stay open with zero nominations and alert only operators once across restarts and unrelated edits', async () => {
         const moderator = await createUser(api.prisma);

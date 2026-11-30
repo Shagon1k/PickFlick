@@ -6,6 +6,7 @@ import {
 } from '@pickflick/config/environment';
 import { createDatabaseClient } from '@pickflick/database';
 
+import { ClubInactivity } from './modules/clubs/inactivity/club-inactivity.js';
 import { NotificationSignals } from './modules/notifications/notification-signals.js';
 import { Transactions } from './modules/notifications/transactions.js';
 import { NominationDeadlines } from './modules/sessions/nominations/nomination-deadlines.js';
@@ -19,16 +20,24 @@ await runPollingWorker({
         // Outside Nest, the worker calls the module lifecycle hooks itself.
         signals.onModuleInit();
         await prisma.$queryRaw`SELECT 1`;
+        const transactions = new Transactions(prisma, signals);
+        const inactivity = new ClubInactivity(prisma, transactions, (fields) => {
+            if (fields.event === 'inactivity.failure') logger.error(fields);
+            else logger.info(fields);
+        });
         const deadlines = new NominationDeadlines(
             prisma,
             (fields) => {
                 if (fields.event === 'deadline.failure') logger.error(fields);
                 else logger.info(fields);
             },
-            new Transactions(prisma, signals),
+            transactions,
         );
         return {
-            runOnce: (now, signal) => deadlines.runOnce(now, signal),
+            runOnce: async (now, signal) => {
+                await deadlines.runOnce(now, signal);
+                await inactivity.runOnce(now, signal);
+            },
             stop: async () => {
                 signals.onModuleDestroy();
                 await prisma.$disconnect();

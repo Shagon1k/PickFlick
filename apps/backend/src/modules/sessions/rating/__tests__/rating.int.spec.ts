@@ -84,6 +84,11 @@ describe('Rating', () => {
         );
 
     it('should save concurrent duplicates once and complete positive N/N once', async () => {
+        const inactiveAt = new Date('2020-01-01T00:00:00Z');
+        await api.prisma.club.update({
+            where: { id: clubId },
+            data: { lastActivityAt: inactiveAt },
+        });
         const duplicates = await Promise.all([submit(), submit(), submit()]);
         expect(duplicates.map((response) => response.status)).toEqual([201, 201, 201]);
         expect(duplicates[0].headers.get('cache-control')).toBe('private, no-store');
@@ -121,6 +126,8 @@ describe('Rating', () => {
                 where: { sessionId, action: 'SESSION_RATING_CLOSED' },
             }),
         ).toBe(0);
+        const activeClub = await api.prisma.club.findUniqueOrThrow({ where: { id: clubId } });
+        expect(activeClub.lastActivityAt.getTime()).toBeGreaterThan(inactiveAt.getTime());
     });
 
     it('should let a participant who joined the Club after the screening read but not rate', async () => {

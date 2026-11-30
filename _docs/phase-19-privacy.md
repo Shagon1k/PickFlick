@@ -57,6 +57,10 @@ keys. Its sensitive-action evidence needs the approved audit retention schedule 
 strategy for those identifiers. Export only the requester's disclosable data after excluding peer
 identities; do not assume deleting the User row can cascade through shared audit/history.
 
+`ClubInactivityDecision` (#74) stores the Club ID, activity timestamp, plan interval, lifecycle
+stage and decision time. It has no human actor or copied user content. `Club.lastActivityAt`
+survives audit retention. This change adds no retention purge or personal-account inactivity job.
+
 ## Retention and behavior decision matrix
 
 **Product accepted** refers to the owner's decision above. Clock origins and operational details

@@ -8,6 +8,7 @@ import {
 import type { Prisma } from '@pickflick/database';
 
 import { assertActive, type TMembership } from '../../clubs/access/club-access.js';
+import { recordClubActivity } from '../../clubs/access/club-activity.js';
 import { MoviesService } from '../../movies/movies.service.js';
 import { Transactions } from '../../notifications/transactions.js';
 import { loadPastSelection } from '../past/past-selection-projection.js';
@@ -144,6 +145,7 @@ export class SelectionService {
                 data: input.scores.map((row) => ({ ...row, sessionId: id, ballotId: ballot.id })),
             });
             await completeSelection(tx, id);
+            await recordClubActivity(tx, session.clubId);
         });
     }
 

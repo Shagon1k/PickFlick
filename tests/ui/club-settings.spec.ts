@@ -9,6 +9,41 @@ import { canonicalViewports, screenshotViewports } from './viewports';
 const CLUB_ID = '10000000-0000-4000-8000-000000000031';
 const ROUTE = `/clubs/${CLUB_ID}/settings`;
 
+for (const viewport of [canonicalViewports[0], canonicalViewports[3]]) {
+    test(
+        `Archived Club keeps history and keyboard reactivation accessible at ${viewport.name}`,
+        { tag: '@smoke' },
+        async ({ context, page }) => {
+            await signInMock(context, `valid-settings-archived-reactivation-${viewport.name}`);
+            await open(page, viewport);
+            await expect(page.getByText('This Club is archived and read-only.')).toBeVisible();
+            await expect(page.getByRole('textbox', { name: 'Club name' })).toBeDisabled();
+            await expect(page.getByRole('button', { name: 'Invite members' })).toHaveCount(0);
+            const reactivate = page.getByRole('button', { name: 'Reactivate Club' });
+            await reactivate.focus();
+            await page.keyboard.press('Enter');
+            await expect(
+                page.getByRole('status').filter({ hasText: 'Club reactivated.' }),
+            ).toHaveText('Club reactivated.');
+            await expectNoPageOverflow(page);
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+            await signInMock(
+                context,
+                `valid-settings-archived-member-hub-history-${viewport.name}`,
+            );
+            await open(page, viewport);
+            await expect(page.getByText('This Club is archived and read-only.')).toBeVisible();
+            await expect(page.getByRole('button', { name: 'Reactivate Club' })).toHaveCount(0);
+            await page.goto(`/clubs/${CLUB_ID}/sessions`, { waitUntil: 'load' });
+            await settle(page);
+            const history = page.getByRole('region', { name: 'History', exact: true });
+            await expect(history.getByText('A completed screening')).toBeVisible();
+            await expectNoPageOverflow(page);
+        },
+    );
+}
+
 test(
     'Invitation explanations keep sentence case and escape clipped dialog content',
     { tag: '@smoke' },

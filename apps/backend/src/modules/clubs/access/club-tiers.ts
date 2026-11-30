@@ -11,17 +11,25 @@ export function getTierEntitlements(tier: TClubTier): IClubEntitlements {
     return CLUB_TIER_ENTITLEMENTS[tier];
 }
 
-export async function getUserEntitlements(database: Prisma.TransactionClient, userId: string) {
+export async function getUserEntitlements(
+    database: Prisma.TransactionClient,
+    userId: string,
+    now = new Date(),
+) {
     const account = await database.subscription.findUnique({ where: { userId } });
-    return getTierEntitlements(getSubscriptionPlan(account));
+    return getTierEntitlements(getSubscriptionPlan(account, now));
 }
 
-export async function getClubEntitlements(database: Prisma.TransactionClient, clubId: string) {
+export async function getClubEntitlements(
+    database: Prisma.TransactionClient,
+    clubId: string,
+    now = new Date(),
+) {
     const admin = await database.membership.findFirst({
         where: { clubId, role: 'ADMIN', status: 'ACTIVE', user: { status: 'ACTIVE' } },
         select: { userId: true },
     });
-    return admin ? getUserEntitlements(database, admin.userId) : getTierEntitlements('FREE');
+    return admin ? getUserEntitlements(database, admin.userId, now) : getTierEntitlements('FREE');
 }
 
 export async function needsFreeClubSelection(

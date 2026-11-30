@@ -447,7 +447,11 @@ again, while their other metadata remains usable. Silent Era requires a known re
 - Members never need Pro to participate; the Admin's plan sets the Club's limits.
 
 The owner approved the 180/360-day Club thresholds during #64 discovery. Automatic inactivity
-archiving remains Proposed (#74); Pricing labels these thresholds as planned. These periods do not authorize automatic deletion of inactive personal accounts.
+archiving is implemented locally under #74, using successful Club/Session commands and participant
+submissions as activity. Reads and background work do not reset the clock. The final seven days
+notify the Admin; expiry archives with member notice and preserves data. A missed warning window
+does not extend the interval. Exact-SHA hosted owner acceptance remains open; Pricing still labels
+these thresholds as planned until that review. These periods do not authorize automatic deletion of inactive personal accounts.
 
 ### Account deletion and shared history
 
