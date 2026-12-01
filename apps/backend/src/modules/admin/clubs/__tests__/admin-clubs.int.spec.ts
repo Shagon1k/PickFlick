@@ -74,7 +74,7 @@ describe('AdminClubsService', () => {
     it('should search literally by Club or owner, filter live paid access and exclude deleted Clubs', async () => {
         expect((await list('?q=%25_')).items.map((club) => club.id)).toEqual([clubId]);
         expect((await list('?q=test%20user')).items.map((club) => club.id)).toEqual([clubId]);
-        expect((await list('?plan=PRO')).total).toBe(0);
+        expect((await list('?q=%25_&plan=PRO')).total).toBe(0);
         await api.prisma.subscription.create({
             data: {
                 userId: ownerId,
@@ -83,23 +83,23 @@ describe('AdminClubsService', () => {
                 paidThrough: new Date(Date.now() + 60_000),
             },
         });
-        expect((await list('?plan=PRO')).items[0]).toMatchObject({
+        expect((await list('?q=%25_&plan=PRO')).items[0]).toMatchObject({
             id: clubId,
             plan: 'PRO',
             memberCount: 2,
             sessionCount: 0,
         });
-        expect((await list('?plan=FREE')).total).toBe(0);
+        expect((await list('?q=%25_&plan=FREE')).total).toBe(0);
         await api.prisma.subscription.update({
             where: { userId: ownerId },
             data: { paidThrough: new Date(Date.now() - 1000) },
         });
-        expect((await list('?plan=FREE')).items.map((club) => club.id)).toEqual([clubId]);
+        expect((await list('?q=%25_&plan=FREE')).items.map((club) => club.id)).toEqual([clubId]);
         await api.prisma.club.update({
             where: { id: clubId },
             data: { deletedAt: new Date(), lifecycle: 'ARCHIVED' },
         });
-        expect((await list()).total).toBe(0);
+        expect((await list('?q=%25_')).total).toBe(0);
         expect((await request(`/admin/clubs/${clubId}/targets`)).status).toBe(404);
     });
 
@@ -134,7 +134,7 @@ describe('AdminClubsService', () => {
             where: { clubId, role: 'ADMIN' },
             data: { status: 'LEFT', leftAt: new Date() },
         });
-        expect((await list()).items[0]).toMatchObject({ owner: null, plan: 'FREE' });
+        expect((await list('?q=%25_')).items[0]).toMatchObject({ owner: null, plan: 'FREE' });
         expect((await request(`/admin/clubs/${randomUUID()}/targets`)).status).toBe(404);
         expect((await request(`/admin/clubs/${clubId}/targets?role=ADMIN`)).status).toBe(400);
     });

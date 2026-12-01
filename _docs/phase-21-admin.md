@@ -383,3 +383,29 @@ managed worktree remains for PR/owner review.
 
 The exact pushed head still requires a hosted preview and owner visual acknowledgment. Local
 engineering screenshots, CI and a Draft PR do not satisfy that acceptance checkpoint.
+
+### CI repair attempt 1 — #77
+
+Run `46677835192` failed at source head `d5da2bd875b527bd273c5d2bfa71c7fb0fcbfa93`:
+
+- The Admin Club search integration test expected no Free Clubs after upgrading its fixture.
+  CI also seeds `Synthetic Screening Club`, which remains Free. A new disposable seeded
+  `pickflick_test` database reproduces the exact failure at line 92; the earlier empty-database
+  verification missed it. Plan, deletion and adminless assertions now use the fixture's existing
+  literal search filter, preserving the expected counts and fields without touching shared seed data.
+- The Library empty-Ratings assertion matched two cells during streaming, including hidden retained
+  markup. Both empty-state assertions now select the accessible cell by role, following the existing
+  streaming-route testing rule. Visibility, error recovery and redirect assertions remain required.
+
+The repair changes only these tests and this evidence note. Application behavior, authentication,
+rate limits, CI coverage and visual baselines remain unchanged. The Delivery gate correctly failed
+because integration and UI smoke failed; it needs no change.
+
+Under Node 24.15.0 and pnpm 11.25.0, the focused Admin Club suite passes all four tests, and
+the full integration suite passes all 450 tests across 49 files against the disposable seeded
+database. The repaired Library smoke check passes three repeats with retries disabled in the
+digest-pinned Playwright image, using the canonical test configuration and isolated container
+network. `pnpm verify` passes the production audit, ESLint/Stylelint, Knip, formatting, all types,
+791 unit tests and production builds. The disposable database container and its volume are removed;
+existing services are preserved. New-head CI and exact-head hosted owner visual acknowledgment
+remain required.
