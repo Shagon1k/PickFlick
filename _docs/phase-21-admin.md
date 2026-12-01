@@ -249,3 +249,20 @@ No screenshot baseline, dependency, infrastructure or authorization behavior cha
 
 The exact pushed head must be hosted on preview and the owner must acknowledge the required
 visual review before #76 is accepted. Local checks do not satisfy that owner checkpoint.
+
+### CI repair attempt 2 — 2026-12-01
+
+Run `46645608275` fails UI smoke because the Club Ratings **Previous page** label locator
+matches two links during streaming. The log identifies one accessible link; the other is retained
+hidden markup. Delivery gate fails because UI smoke is required. The assertion now locates the
+accessible link by role, following the existing streaming-route test rule, and still checks
+`aria-disabled="true"`. Application code, authentication, rate limits, assertions, required check
+coverage and screenshot baselines are unchanged.
+
+All eight Club Ratings checks pass three repeats (24/24) without retries in the pinned Linux
+Playwright image under Node 24.15.0 and pnpm 11.25.0. The container uses its own network because
+the host's UI test ports are occupied; those processes remain untouched.
+The full smoke selection also passes all 168 checks in that image without retries.
+`pnpm verify` passes the production audit, full ESLint/Stylelint, Knip, formatting, workspace/test
+types, all 791 unit tests and production builds. New-head CI and exact-head hosted owner visual
+acknowledgment remain required.

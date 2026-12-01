@@ -22,10 +22,9 @@ for (const width of [390, 768, 1024, 1440]) {
                 const page = await context.newPage();
                 await page.goto(PATH, { waitUntil: 'load' });
                 await expect(page.getByRole('row')).toHaveCount(26);
-                await expect(page.getByLabel('Previous page', { exact: true })).toHaveAttribute(
-                    'aria-disabled',
-                    'true',
-                );
+                await expect(
+                    page.getByRole('link', { name: 'Previous page', exact: true }),
+                ).toHaveAttribute('aria-disabled', 'true');
                 await expect(page.getByRole('row').nth(1)).toContainText('Synthetic film 28');
                 const region = page.getByRole('region', {
                     name: 'Club rating leaderboard scroll region',
