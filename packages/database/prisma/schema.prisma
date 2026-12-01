@@ -91,6 +91,8 @@ enum SessionParticipantStatus {
 enum AdminAuditAction {
   USER_SUSPENDED
   USER_REINSTATED
+  CLUB_TRANSFERRED
+  CLUB_DELETED
 }
 
 model AdminAuditEvent {
@@ -100,6 +102,8 @@ model AdminAuditEvent {
   action          AdminAuditAction
   changed         Boolean
   revokedSessions Int
+  previousOwnerId String?          @db.Uuid
+  newOwnerId      String?          @db.Uuid
   createdAt       DateTime         @default(now()) @db.Timestamptz(3)
 
   @@index([targetId, createdAt])

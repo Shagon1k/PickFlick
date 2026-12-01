@@ -6,6 +6,7 @@ import type {
     TAdminUserStatusRequest,
 } from '@pickflick/contracts';
 
+import { handleAdminClubs } from './admin-clubs.ts';
 import {
     readJson,
     rejectMethod,
@@ -20,10 +21,12 @@ export function handleAdmin(request: TMockRequest, response: TMockResponse): boo
     if (
         url.pathname !== '/admin/overview' &&
         url.pathname !== '/admin/users' &&
+        url.pathname !== '/admin/clubs' &&
+        !/^\/admin\/clubs\/[^/]+\/(targets|operation)$/u.test(url.pathname) &&
         !/^\/admin\/users\/[^/]+\/status$/u.test(url.pathname)
     )
         return false;
-    const isMutation = url.pathname.endsWith('/status');
+    const isMutation = url.pathname.endsWith('/status') || url.pathname.endsWith('/operation');
     if (rejectMethod(request, response, isMutation ? 'PUT' : 'GET')) return true;
     const token = request.headers.cookie?.match(/pickflick.session_token=([^;]+)/u)?.[1];
     if (!token?.startsWith('valid')) sendError(response, 401, 'UNAUTHORIZED', 'admin-auth');
@@ -31,6 +34,8 @@ export function handleAdmin(request: TMockRequest, response: TMockResponse): boo
     else if (token.includes('unavailable'))
         sendError(response, 503, 'SERVICE_UNAVAILABLE', 'admin-unavailable');
     else if (url.pathname === '/admin/overview') sendOverview(response, token);
+    else if (url.pathname.startsWith('/admin/clubs'))
+        handleAdminClubs(request, response, token, url);
     else if (isMutation) updateUser(request, response, token, url.pathname.split('/')[3]!);
     else sendUsers(response, token, url);
     return true;

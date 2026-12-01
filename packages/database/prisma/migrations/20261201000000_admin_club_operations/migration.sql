@@ -1,0 +1,3 @@
+ALTER TYPE "AdminAuditAction" ADD VALUE 'CLUB_TRANSFERRED';
+ALTER TYPE "AdminAuditAction" ADD VALUE 'CLUB_DELETED';
+ALTER TABLE "AdminAuditEvent" ADD COLUMN "previousOwnerId" UUID, ADD COLUMN "newOwnerId" UUID;

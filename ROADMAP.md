@@ -197,6 +197,14 @@ launch-critical risk.
 | The Admin cannot leave; they transfer administration or delete the Club.                                           | A Club keeps its owner unless an account is deleted.          | `ADMIN_MUST_TRANSFER` conflict.                              |
 | Only a Club without Session history can be deleted, and deletion keeps an audit tombstone.                         | One person cannot erase shared history.                       | `SESSION_HISTORY` conflict; soft deletion.                   |
 
+App Admin Club operations use a separate authorized namespace; they grant no private Club access.
+Transfers select an existing active member with an active account, demote the previous Admin to
+Member and preserve history. Adminless recovery uses the same member boundary. Active Clubs
+respect the target's administered-Club limit; archived Clubs stay archived. Subscriptions remain
+with their accounts, and Club limits follow the new Admin's current plan. App Admin deletion also
+requires no Session history, revokes member/invitation access and retains a soft-deleted audit
+tombstone. The command and its idempotent Admin audit receipt commit together.
+
 New Club membership invitation links expire after 12 hours and are single-use. Existing links keep
 their stored expiry. An Admin or Moderator
 creates a shareable link or targets a registered User. Only an eligible registered User sees a minimal
@@ -1573,7 +1581,7 @@ webhooks · [#73](https://github.com/Shagon1k/PickFlick/issues/73) subscription-
 
 [App Admin implementation and verification](_docs/phase-21-admin.md) records overview authorization,
 metric definitions and freshness, plus User search, audited suspension/reinstatement, transactional
-session revocation and outstanding hosted owner review.
+session revocation, plus confirmed Club transfer/no-history deletion and outstanding hosted owner review.
 
 **Dependencies:** Phase 20 billing data; all earlier modules; observability and audit foundations.
 

@@ -1,13 +1,16 @@
 import { Module } from '@nestjs/common';
 
 import { HealthModule } from '../health/health.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AdminController } from './admin.controller.js';
 import { AdminService } from './admin.service.js';
 import { AdminUsersService } from './admin-users.service.js';
+import { AdminClubOperationsService } from './clubs/admin-club-operations.service.js';
+import { AdminClubsService } from './clubs/admin-clubs.service.js';
 
 @Module({
-    imports: [HealthModule],
+    imports: [HealthModule, NotificationsModule],
     controllers: [AdminController],
-    providers: [AdminService, AdminUsersService],
+    providers: [AdminService, AdminUsersService, AdminClubsService, AdminClubOperationsService],
 })
 export class AdminModule {}

@@ -105,11 +105,11 @@ test(
     async ({ context, page }) => {
         await signInMock(context, 'valid-empty-library');
         await page.goto('/library');
-        await expect(page.getByText('No rated films yet.', { exact: false })).toBeVisible();
+        await expect(page.getByRole('cell', { name: /No rated films yet\./u })).toBeVisible();
         await page.goto('/library?page=-1');
         await expect(page.getByRole('region', { name: 'Invalid Library filters' })).toBeVisible();
         await page.getByRole('link', { name: 'Clear filters' }).click();
-        await expect(page.getByText('No rated films yet.', { exact: false })).toBeVisible();
+        await expect(page.getByRole('cell', { name: /No rated films yet\./u })).toBeVisible();
         await signInMock(context, 'valid-library-unavailable');
         await page.goto('/library?q=retained');
         await expect(page.getByText('Your ratings are temporarily unavailable.')).toBeVisible();

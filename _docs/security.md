@@ -67,7 +67,14 @@ A forged request from another site needs the session cookie, and several layers 
 - Every backend route requires a session unless it is marked `@Public()`; the guard is global.
 - Club rules are re-read from the database on every request. A Club you are not an active member of
   answers `404`, so its existence does not leak.
-- App Admin grants no Club rights.
+- App Admin grants no ordinary private Club rights. Its separate Club operations namespace checks
+  ACTIVE/App Admin before returning bounded identification/usage or active-member target data.
+  Transfer/delete commands recheck authority and exact typed Club name under Club/User locks,
+  validate current target membership/account/entitlements, and commit changes with an immutable
+  Admin receipt. Requests cannot assign app roles, create Memberships, move subscriptions or
+  erase shared Session history. An App Admin outside the Club receives no Club notification.
+  Deleted tombstones revoke member/invitation access while retaining audit/metadata; no physical
+  media-erasure guarantee is introduced.
 - The read-only Admin overview checks ACTIVE/App Admin in the database before reading any aggregate
   or probing health. Browser role/identity selectors are ignored. Its private/no-store projection
   contains counts and bounded health/freshness values only; no entity identities, provider IDs,

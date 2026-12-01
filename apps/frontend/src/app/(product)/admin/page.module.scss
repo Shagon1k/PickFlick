@@ -291,3 +291,12 @@
     border: 1px solid var(--danger-border);
     border-radius: var(--radius);
 }
+
+.clubs__actions {
+    display: flex;
+    gap: var(--gap-xs);
+}
+
+.clubs__date {
+    white-space: normal;
+}

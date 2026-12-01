@@ -142,7 +142,14 @@ async function collectPersonalData(tx: Prisma.TransactionClient, userId: string)
             orderBy: { createdAt: 'asc' },
         }),
         adminAudit: await tx.adminAuditEvent.findMany({
-            where: { OR: [{ actorId: userId }, { targetId: userId }] },
+            where: {
+                OR: [
+                    { actorId: userId },
+                    { targetId: userId },
+                    { previousOwnerId: userId },
+                    { newOwnerId: userId },
+                ],
+            },
             select: {
                 id: true,
                 action: true,

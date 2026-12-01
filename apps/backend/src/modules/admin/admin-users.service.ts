@@ -1,7 +1,6 @@
 import {
     BadRequestException,
     ConflictException,
-    ForbiddenException,
     Injectable,
     NotFoundException,
 } from '@nestjs/common';
@@ -16,14 +15,7 @@ import type { Prisma } from '@pickflick/database';
 
 import { PrismaService } from '../../database/prisma.service.js';
 import { getSubscriptionPlan } from '../billing/subscription-plan.js';
-
-async function assertAdmin(tx: Prisma.TransactionClient, actorId: string) {
-    const actor = await tx.user.findUnique({
-        where: { id: actorId },
-        select: { status: true, appRole: true },
-    });
-    if (actor?.status !== 'ACTIVE' || actor.appRole !== 'APP_ADMIN') throw new ForbiddenException();
-}
+import { assertAppAdmin } from './admin-access.js';
 
 @Injectable()
 export class AdminUsersService {
@@ -32,7 +24,7 @@ export class AdminUsersService {
     list(actorId: string, query: TAdminUsersQuery): Promise<IAdminUsers> {
         return this.prisma.$transaction(
             async (tx) => {
-                await assertAdmin(tx, actorId);
+                await assertAppAdmin(tx, actorId);
                 const where: Prisma.UserWhereInput = {
                     status: query.status === 'ALL' ? { in: ['ACTIVE', 'SUSPENDED'] } : query.status,
                     OR: query.q
@@ -101,7 +93,7 @@ export class AdminUsersService {
         return this.prisma.$transaction(async (tx) => {
             // A fixed order also serializes two Admins acting on one another.
             await tx.$queryRaw`SELECT id FROM "User" WHERE id IN (${actorId}::uuid, ${targetId}::uuid) ORDER BY id FOR UPDATE`;
-            await assertAdmin(tx, actorId);
+            await assertAppAdmin(tx, actorId);
             const action = body.status === 'SUSPENDED' ? 'USER_SUSPENDED' : 'USER_REINSTATED';
             const previous = await tx.adminAuditEvent.findUnique({ where: { id: body.requestId } });
             if (previous) {

@@ -92,7 +92,7 @@ module uses. A global `AuthGuard` protects every route unless it is marked `@Pub
 | achievements            | Versioned Club/personal definitions, computed progress and immutable earned evidence.                                                                                               | Partial — hosted visual acceptance remains open                                               |
 | notifications           | Durable per-recipient events and their write transactions (root), `preferences/`, `inbox/` (projection, read state, refresh stream) and `email-delivery/`.                          | Implemented inbox, Redis invalidation and email dispatcher; provider acceptance gates open    |
 | billing                 | Own checkout, portal, subscription projection, invoice history, signed webhook ledger, reconciliation and account-deletion cancellation.                                            | Implemented locally; sandbox and hosted acceptance pending                                    |
-| administration          | `admin` module: protected overview, bounded User search, audited suspend/reinstate commands and atomic session revocation.                                                          | Active — locally verified; exact-head hosted owner acceptance tracked in Phase 21             |
+| administration          | `admin` module: protected overview, bounded User/Club search, audited status/ownership/deletion commands and atomic session revocation.                                             | Active — locally verified; exact-head hosted owner acceptance tracked in Phase 21             |
 | Privacy, Administration | Later operations follow the Roadmap phases.                                                                                                                                         | Proposed                                                                                      |
 
 Copy `apps/backend/src/modules/contact` for a new module; [apps/backend/AGENTS.md](apps/backend/AGENTS.md)
@@ -1329,6 +1329,30 @@ estimated MRR, billing projection freshness and existing database/object-storage
 It contains no User/Club identifiers, names, private content, provider identifiers or failure bodies.
 There is no Admin stream, cache, new worker or direct provider call. Refresh is explicit; billing
 uses its existing reconciliation process. See [metric definitions and freshness](_docs/phase-21-admin.md#metric-definitions-and-freshness).
+
+### App Admin Club operations
+
+The `admin/clubs` services provide a bounded repeatable-read Club search/usage projection and
+an active-member transfer-target projection. Each checks ACTIVE/App Admin; these endpoints grant
+no access to ordinary private Club routes or contribution content. `/admin?tab=clubs` uses the
+existing protected shell and shared table/dialog primitives.
+
+`PUT /admin/clubs/:clubId/operation` validates a strict shared discriminated request and exact
+Club-name confirmation. Request UUID and target entitlement advisory locks precede Club and
+sorted actor/target User locks. Transfer demotes the prior Admin and promotes an eligible active
+member atomically, retaining the partial unique Admin index, the existing target entitlement
+limit and member-limit recovery policy. Account subscriptions never move. Club audit/notification
+intent and the Admin receipt commit with the role change. No new Membership is created.
+Deletion refuses every Session history row and atomically archives a soft-deleted tombstone,
+removes active Memberships and revokes pending invitations. Tombstone metadata and its inaccessible
+avatar reference remain; there is no new media-erasure worker or retention policy.
+
+Migration `20261201000000_admin_club_operations` extends the existing AdminAuditEvent with Club
+transfer/delete actions and previous/new owner UUIDs. Club UUIDs occupy `targetId` for these
+actions. Names, provider data and free text are excluded. Same-command UUID replays return the
+original immutable receipt without reversing later work; mismatched reuse conflicts. Personal
+archives include affected-owner receipts without peer UUIDs. No dependency, environment setting,
+provider mutation or process is added. See [Phase 21 boundaries and review](_docs/phase-21-admin.md#club-ownership-and-deletion--77).
 
 ### App Admin User operations
 

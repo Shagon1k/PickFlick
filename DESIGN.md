@@ -252,7 +252,7 @@ All canonical screens are MVP and approved as direction.
 | `/library`                          | Search personal Ratings and Watchlist; personal statistics and achievements.                                                                                                                                                                                                          | [library.html](_docs/design/prototypes/library.html)                                     | Active — searchable Ratings/Watchlist tables with sortable headers and shared editors; statistics and achievement shelves | Exact-SHA hosted preview and owner review pending                                 |
 | `/movies/[movieId]`                 | Inspect a film, edit Personal Rating and Watchlist, discover related films.                                                                                                                                                                                                           | [movie-details.html](_docs/design/prototypes/movie-details.html)                         | Details, trailer player, links, Personal Rating and Watchlist priority editors implemented                                | Details accepted 2026-10-23; editor QA recorded in Phase 15; owner review pending |
 | `/settings`                         | Profile, notifications, subscription, Privacy & data, import/export.                                                                                                                                                                                                                  | [settings.html](_docs/design/prototypes/settings.html)                                   | Partial — Profile, Appearance, CSV, privacy/archive, deletion and Subscription; Notifications Proposed                    | Local 390/1440 checks passed; hosted owner review pending                         |
-| `/admin`                            | Protected overview, operational summaries and searchable Users with typed suspend/reinstate confirmations.                                                                                                                                                                            | [admin-panel.html](_docs/design/prototypes/admin-panel.html)                             | Active — overview and User search/status; Club and settings panels remain Proposed                                        | Local verification and hosted owner acknowledgment tracked in Phase 21            |
+| `/admin`                            | Protected overview, searchable Users/Clubs, usage and typed status, ownership and deletion confirmations.                                                                                                                                                                             | [admin-panel.html](_docs/design/prototypes/admin-panel.html)                             | Active — overview, User search/status and Club search/transfer/deletion; settings remain Proposed                         | Local verification and hosted owner acknowledgment tracked in Phase 21            |
 | `not-found`, `error`                | Recover from missing routes and failures. Signed-in visitors get the product shell with Back to Hub (500 adds Try again); signed-out visitors get the public shell with Back to main. If the root layout itself fails, a plain Projector Malfunction page with Try again replaces it. | [error.html](_docs/design/prototypes/error.html)                                         | Done                                                                                                                      | Passed locally                                                                    |
 
 "Passed locally" means the Playwright suite passes at 390 and 1440 pixels plus overflow checks at
@@ -1243,3 +1243,19 @@ Dialogs trap focus. Focus returns after both dialog exit and the Users refresh f
 available row action or falling back to search when filtering removes it.
 The prototype's Support role remains fixture-only. See [Phase 21 source comparison and checks](_docs/phase-21-admin.md#user-suspension-and-reinstatement--76);
 exact-head hosted owner visual acceptance remains pending.
+
+### App Admin Clubs
+
+`/admin?tab=clubs` retains the canonical search/plan/count toolbar, seven-column Club/owner/usage/
+plan/date/actions table, desktop sidebar and mobile film-strip navigation from `admin-panel.html`.
+The table scrolls locally. Lifecycle and adminless cues supplement the Club identity. Pagination
+and explicit refresh support the bounded server projection. The existing shared controls supply
+keyboard access, focus return, live receipts and visible offline/request/empty/denied states.
+
+Transfer/delete dialogs preserve the reference divider, consequence note, typed exact Club name,
+owner selector and separate final danger action. Mobile stacks the actions. Transfer chooses a
+current active member explicitly; the old Admin becomes a Member. History stays intact and Club
+limits follow the new Admin's plan; subscriptions remain with their accounts. Deletion rejects
+all Session history and retains an inaccessible audit tombstone and Club metadata. This supersedes
+the prototype's claim to erase Sessions and ratings. [Phase 21 evidence](_docs/phase-21-admin.md#club-ownership-and-deletion--77)
+records rendered 390/1440 comparison and the outstanding exact-head hosted owner review.

@@ -26,7 +26,11 @@ follow the privacy-safe aggregate and monthly-only definitions in
 [Phase 21](phase-21-admin.md). The shared shell captures include the fifth mobile Admin entry. `admin-users.spec.ts` adds
 User search/status, typed suspend/reinstate, focus return, offline/action-error/lost-response
 recovery, axe and overflow checks, with populated Users baselines at 390 and 1440. Compare the
-Users panel and dialog against `admin-panel.html` before updating them.
+Users panel and dialog against `admin-panel.html` before updating them. `admin-clubs.spec.ts`
+covers Club/owner search, plan filters, typed ownership transfer and no-history deletion, focus
+return, retry/offline/empty/denied states, axe and overflow. Populated Clubs and both confirmation
+dialogs have representative 390/1440 baselines; compare them with the canonical Clubs panel and
+its transfer/delete dialogs. Roadmap's shared-history rule supersedes the prototype deletion copy.
 
 ## Run it
 

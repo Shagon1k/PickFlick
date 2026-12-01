@@ -259,6 +259,36 @@ describe('buildArchive', () => {
         await prisma.$disconnect();
     });
 
+    it('should include ownership receipts for either affected owner without peer identifiers', async () => {
+        for (const ownerField of ['previousOwnerId', 'newOwnerId'] as const) {
+            const eventId = randomUUID();
+            await prisma.adminAuditEvent.create({
+                data: {
+                    id: eventId,
+                    actorId: peer,
+                    targetId: clubId,
+                    action: 'CLUB_TRANSFERRED',
+                    changed: true,
+                    revokedSessions: 0,
+                    [ownerField]: owner,
+                },
+            });
+            try {
+                const raw = gunzipSync(await buildArchive(prisma, { get }, owner)).toString('utf8');
+                const archive = archiveSchema.parse(JSON.parse(raw));
+                expect(archive.data.adminAudit).toEqual(
+                    expect.arrayContaining([
+                        expect.objectContaining({ id: eventId, action: 'CLUB_TRANSFERRED' }),
+                    ]),
+                );
+                expect(raw).not.toContain(peer);
+                expect(raw).not.toContain(ownerField);
+            } finally {
+                await prisma.adminAuditEvent.delete({ where: { id: eventId } });
+            }
+        }
+    });
+
     it('should include the own inventory with a verifiable manifest and no peer data or credentials', async () => {
         await prisma.user.update({ where: { id: owner }, data: { freeClubId: clubId } });
         const body = await buildArchive(prisma, { get }, owner);
