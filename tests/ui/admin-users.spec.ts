@@ -42,6 +42,7 @@ for (const viewport of canonicalViewports) {
             await expect(trigger).toBeFocused();
             await trigger.click();
             await dialog.getByLabel('Type Maya Chen to confirm').fill('Maya Chen');
+            await settle(page);
             const dialogAxe = await new AxeBuilder({ page }).analyze();
             expect(dialogAxe.violations, formatViolations(dialogAxe.violations)).toEqual([]);
             await dialog.getByLabel('Type Maya Chen to confirm').press('Enter');

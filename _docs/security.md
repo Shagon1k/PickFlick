@@ -246,6 +246,11 @@ entry), so a client cannot spoof it with its own `X-Forwarded-For`.
 - The Dockerfile pins its base images by digest, and every install uses the locked
   `pnpm-lock.yaml`.
 
+On 2026-12-01, [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+identified Windows batch-file command injection in `cross-spawn@7.0.6`. The lockfile resolves
+the published fix, `7.1.0`, within the existing `foreground-child` and ESLint dependency ranges.
+Its Node requirement and dependencies are unchanged. No override or audit exception is added.
+
 On 2026-10-06, the official GitHub advisories and npm registry confirmed patched releases for
 `source-map-js` (`GHSA-68fv-2mgg-jv7q`, 1.2.2), `proxy-addr` (`GHSA-jqcg-44mw-7w3h`, 2.0.8),
 and `sharp` (`GHSA-wq5f-xc86-pv6w`, 0.35.5). The lockfile resolves those versions within existing

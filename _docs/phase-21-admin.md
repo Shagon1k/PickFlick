@@ -207,5 +207,28 @@ builds pass. `pnpm verify` stops at the production dependency audit on the unacc
 `cross-spawn` advisory `GHSA-ghv9-86vm-4v8m`. Dependencies and the exception policy are unchanged
 in this bounded UI review fix.
 
+### CI repair attempt 1 — 2026-12-01
+
+Run `46611406682` fails the Admin Users dialog contrast scan at 768 and 1440px, with a flaky
+1024px result. The scan starts immediately after reopening the fading dialog. It now calls the
+existing `settle(page)` helper before axe measures contrast, retaining every accessibility and
+behavior assertion. Application styles, authentication, rate limits and screenshot baselines
+are unchanged.
+
+The Delivery gate also reports `GHSA-ghv9-86vm-4v8m` in `cross-spawn@7.0.6`. The lockfile alone
+moves it to the published `7.1.0` fix within both consumers' declared ranges. Frozen installation
+passes, and the production audit reports zero high/critical vulnerabilities. No override or
+exception-policy change is needed; see [Security](security.md#dependencies-and-supply-chain).
+
+Verification under Node 24.15.0 and pnpm 11.25.0:
+
+- `pnpm verify` passes, including all 791 unit tests, type checks and production builds.
+- Both installed `cross-spawn` consumers resolve `7.1.0` and successfully spawn Node.
+- All six focused Admin Users behavior checks, all 164 smoke checks and all 130 visual checks
+  pass in the pinned Linux Playwright image without retries. Pixel tolerance remains zero.
+  The container uses its own network because the host's UI test ports are already occupied;
+  those processes are left running. The abandoned temporary-copy setup and interrupted native
+  verification run are excluded from passing evidence.
+
 The exact pushed head must be hosted on preview and the owner must acknowledge the required
 visual review before #76 is accepted. Local checks do not satisfy that owner checkpoint.
