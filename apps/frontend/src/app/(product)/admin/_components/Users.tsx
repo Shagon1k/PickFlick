@@ -7,7 +7,7 @@ import {
     type TAdminUsersQuery,
 } from '@pickflick/contracts';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 
 import Alert from '#components/ui/Alert/Alert';
 import Avatar from '#components/ui/Avatar/Avatar';
@@ -36,12 +36,24 @@ export default function Users({ data, query }: { data: IAdminUsers; query: TAdmi
     const [isPending, startTransition] = useTransition();
     const [target, setTarget] = useState<{ user: IAdminUser; requestId: string } | null>(null);
     const [isOpen, setIsOpen] = useState(false);
+    const [hasDialogExited, setHasDialogExited] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
     const triggerRef = useRef<HTMLElement | null>(null);
     const toolbarRef = useRef<HTMLDivElement>(null);
     const isSuspending = target?.user.status === 'ACTIVE';
     const countLabel = data.total === 1 ? '1 user' : `${data.total} users`;
+
+    useEffect(() => {
+        if (!hasDialogExited || isPending || !triggerRef.current) return;
+        const trigger = triggerRef.current;
+        triggerRef.current = null;
+        const destination =
+            trigger.isConnected && !trigger.matches(':disabled, [inert], [inert] *')
+                ? trigger
+                : toolbarRef.current?.querySelector('input');
+        destination?.focus();
+    }, [hasDialogExited, isPending]);
 
     function handleQuery(patch: Partial<TAdminUsersQuery>) {
         const offline = getOfflineMessage();
@@ -62,6 +74,7 @@ export default function Users({ data, query }: { data: IAdminUsers; query: TAdmi
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setTarget({ user, requestId: crypto.randomUUID() });
         setError('');
+        setHasDialogExited(false);
         setIsOpen(true);
     }
 
@@ -87,7 +100,7 @@ export default function Users({ data, query }: { data: IAdminUsers; query: TAdmi
                         : 'Reinstatement recorded. A new sign-in is required; previous sessions remain revoked. Refresh Users to check current access.',
                 );
                 setIsOpen(false);
-                router.refresh();
+                startTransition(() => router.refresh());
             } catch {
                 setError(
                     'The outcome could not be confirmed. Retry this confirmation safely, or refresh Users to check the current status.',
@@ -220,12 +233,7 @@ export default function Users({ data, query }: { data: IAdminUsers; query: TAdmi
                         setIsOpen(false);
                         setError('');
                     }}
-                    onExitTransitionEnd={() => {
-                        const destination = triggerRef.current?.isConnected
-                            ? triggerRef.current
-                            : toolbarRef.current?.querySelector('input');
-                        destination?.focus();
-                    }}
+                    onExitTransitionEnd={() => setHasDialogExited(true)}
                 />
             ) : null}
         </section>

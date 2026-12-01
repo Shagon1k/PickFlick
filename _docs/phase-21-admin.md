@@ -154,8 +154,8 @@ announces it politely, even when a status filter removes the row. Status dots, g
 and gold semibold Pro labels follow the canonical scanning cues using shared tokens.
 Paging and explicit refresh are necessary for the bounded server projection. Offline/error
 feedback preserves confirmation input and its request UUID so a lost response can be retried.
-The action retains an explicit focus destination
-and falls back to search if a status filter removes the row.
+The action retains an explicit focus destination until both dialog exit and the Users refresh
+finish, then returns focus to the available row action or to search if a status filter removes it.
 
 ### Verification and acceptance handoff
 
@@ -229,6 +229,23 @@ Verification under Node 24.15.0 and pnpm 11.25.0:
   The container uses its own network because the host's UI test ports are already occupied;
   those processes are left running. The abandoned temporary-copy setup and interrupted native
   verification run are excluded from passing evidence.
+
+### Review fix round 2 — 2026-12-01
+
+Users waits for both dialog exit and refresh completion before restoring focus. It returns to an
+available row action or to search when filtering removes the row, then consumes the saved
+destination so later refreshes do not move focus again.
+
+A browser regression holds the refresh response until the dialog has fully exited. It reproduces
+lost search focus on source `64ea7feb` and passes with the fix, covering retained and removed rows
+at 390 and 1440px. All 24 focused Admin checks pass in the pinned Linux Playwright image, including
+keyboard cancellation, axe and existing screenshot comparisons. `pnpm verify` passes the production
+audit, full ESLint/Stylelint, Knip, formatting, workspace/test types, 791 unit tests and builds.
+The ordinary success flow waits for focus return before editing search; all 168 smoke checks pass.
+The full visual run records 128 passes and two 661-pixel mismatches in the untouched mobile
+Watching operator and Completed history captures. Both pass when rerun alone with one worker;
+the failed full run remains a verification limitation. Pixel tolerance remains zero.
+No screenshot baseline, dependency, infrastructure or authorization behavior changes.
 
 The exact pushed head must be hosted on preview and the owner must acknowledge the required
 visual review before #76 is accepted. Local checks do not satisfy that owner checkpoint.

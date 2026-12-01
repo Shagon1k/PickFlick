@@ -1239,6 +1239,7 @@ Dialog copy names sign-out and new-sign-in effects. Input and the request identi
 for retry; completion reports session revocation or reinstatement without extra profile data
 in a visible inline success Alert with a polite live announcement, including when a filter removes
 the affected row. This operational receipt is an exception to DES-017's assistive-only success rule.
-Dialogs trap focus, return to the row action and fall back to search when filtering removes it.
+Dialogs trap focus. Focus returns after both dialog exit and the Users refresh finish, using the
+available row action or falling back to search when filtering removes it.
 The prototype's Support role remains fixture-only. See [Phase 21 source comparison and checks](_docs/phase-21-admin.md#user-suspension-and-reinstatement--76);
 exact-head hosted owner visual acceptance remains pending.

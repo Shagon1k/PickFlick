@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 
 import { formatViolations } from './axe';
 import { signInMock } from './mock-session';
-import { settle } from './settle';
+import { holdRoute, settle } from './settle';
 import { canonicalViewports, screenshotViewports } from './viewports';
 
 for (const viewport of canonicalViewports) {
@@ -58,6 +58,7 @@ for (const viewport of canonicalViewports) {
                 page.getByRole('status').filter({ hasText: 'Reinstatement recorded.' }),
             ).toBeVisible();
             await expect(trigger).toBeEnabled();
+            await expect(trigger).toBeFocused();
             await page.getByRole('searchbox').fill('');
             await expect(page.getByText('6 users', { exact: true })).toBeVisible();
             await page.getByRole('combobox', { name: 'Filter user status' }).click();
@@ -82,6 +83,45 @@ for (const viewport of canonicalViewports) {
 }
 
 for (const viewport of screenshotViewports) {
+    for (const { status, role, name } of [
+        { status: 'ALL', role: 'button', name: 'Suspend Liam Patel' },
+        { status: 'SUSPENDED', role: 'searchbox', name: 'Search name or email' },
+    ] as const) {
+        test(
+            `Admin Users returns focus after a delayed ${status} refresh at ${viewport.width}`,
+            { tag: '@smoke' },
+            async ({ context, page }) => {
+                await signInMock(context, `valid-app-admin-users-focus-${randomUUID()}`);
+                await page.setViewportSize(viewport);
+                await page.goto(`/admin?tab=users&status=${status}`);
+                const trigger = page.getByRole('button', { name: 'Reinstate Liam Patel' });
+                await trigger.focus();
+                await page.keyboard.press('Enter');
+                const dialog = page.getByRole('dialog', { name: 'Reinstate Liam Patel?' });
+                await dialog.getByLabel('Type Liam Patel to confirm').fill('Liam Patel');
+                const release = await holdRoute(
+                    page,
+                    '**/admin?**',
+                    (request) => request.method() === 'GET' && request.headers().rsc === '1',
+                );
+                try {
+                    await dialog
+                        .getByRole('button', { name: 'Reinstate user', exact: true })
+                        .click();
+                    await expect(dialog).toHaveCount(0);
+                    await expect(page.getByText('Loading users…', { exact: true })).toBeVisible();
+                } finally {
+                    release();
+                }
+                await expect(page.getByText('Loading users…', { exact: true })).toHaveCount(0);
+                await expect(trigger).toHaveCount(0);
+                const destination = page.getByRole(role, { name });
+                await expect(destination).toBeEnabled();
+                await expect(destination).toBeFocused();
+            },
+        );
+    }
+
     test(`Admin Users matches ${viewport.name}`, { tag: '@visual' }, async ({ context, page }) => {
         await signInMock(context, `valid-app-admin-users-visual-${viewport.name}`);
         await page.setViewportSize(viewport);
