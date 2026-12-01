@@ -1571,8 +1571,9 @@ webhooks · [#73](https://github.com/Shagon1k/PickFlick/issues/73) subscription-
 
 **Goal:** App Admins safely operate Users, Clubs, settings, metadata, and sensitive actions.
 
-[Overview implementation and verification](_docs/phase-21-admin.md) records the read-only
-authorization boundary, metric definitions, freshness and outstanding hosted owner review.
+[App Admin implementation and verification](_docs/phase-21-admin.md) records overview authorization,
+metric definitions and freshness, plus User search, audited suspension/reinstatement, transactional
+session revocation and outstanding hosted owner review.
 
 **Dependencies:** Phase 20 billing data; all earlier modules; observability and audit foundations.
 

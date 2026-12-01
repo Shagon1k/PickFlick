@@ -72,6 +72,12 @@ A forged request from another site needs the session cookie, and several layers 
   or probing health. Browser role/identity selectors are ignored. Its private/no-store projection
   contains counts and bounded health/freshness values only; no entity identities, provider IDs,
   private content or failure bodies. There is no Admin SSE endpoint.
+- Admin User reads and status commands recheck ACTIVE/App Admin in their database transaction.
+  Typed-name confirmation, ordered User locks and UUID audit receipts protect status changes and
+  lost-response retries. Suspension atomically revokes all AuthSessions; a database owner-status
+  trigger serializes concurrent session writes. Reinstatement restores only sign-in eligibility.
+  Audit rows contain UUID references and bounded outcomes, never copied profile data or tokens;
+  PostgreSQL rejects updates. Own archives omit peer UUIDs. Retention scheduling remains #78.
 - Shared Session URLs require current Club Membership to disclose details. Joining additionally
   requires an active Club and an open Session; operator removal blocks self-join. Responses lock
   Club → Session, affect only the caller's participant row, and never create Membership. Pending
@@ -239,6 +245,11 @@ entry), so a client cannot spoof it with its own `X-Forwarded-For`.
   until the parent catches up.
 - The Dockerfile pins its base images by digest, and every install uses the locked
   `pnpm-lock.yaml`.
+
+On 2026-12-01, [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+identified Windows batch-file command injection in `cross-spawn@7.0.6`. The lockfile resolves
+the published fix, `7.1.0`, within the existing `foreground-child` and ESLint dependency ranges.
+Its Node requirement and dependencies are unchanged. No override or audit exception is added.
 
 On 2026-10-06, the official GitHub advisories and npm registry confirmed patched releases for
 `source-map-js` (`GHSA-68fv-2mgg-jv7q`, 1.2.2), `proxy-addr` (`GHSA-jqcg-44mw-7w3h`, 2.0.8),

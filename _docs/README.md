@@ -86,8 +86,8 @@ copy-to-implementation matrix, Settings archive controls and outstanding public-
 [ADR-021](decisions/README.md#adr-021--use-stripe-managed-payments-through-a-billing-adapter)
 records the accepted Stripe Managed Payments adapter and provider-neutral data boundary.
 
-[Phase 21 App Admin overview](phase-21-admin.md) defines #75 authorization, privacy-safe metrics,
-freshness, design comparison and the required exact-head hosted review.
+[Phase 21 App Admin operations](phase-21-admin.md) defines #75 overview authorization and metrics, #76 User search, audited status commands and
+revocation, design comparison and the required exact-head hosted review.
 
 ## Historical audits
 

@@ -5,6 +5,7 @@ export const DEFAULT_AUTH_RETURN_TARGET = '/app';
 
 const allowedReturnTargets = [
     /^\/admin$/u,
+    /^\/admin\?tab=users$/u,
     /^\/settings\?tab=subscription$/u,
     /^\/settings\?tab=privacy&deletion=confirm$/u,
     /^\/movies\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u,

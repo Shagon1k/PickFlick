@@ -27,7 +27,7 @@ export interface ITableProps {
     columns: ITableColumn[];
     rows: ITableRow[];
     emptyMessage?: string;
-    variant?: 'default' | 'leaderboard' | 'matrix';
+    variant?: 'default' | 'leaderboard' | 'matrix' | 'management';
     isLoading?: boolean;
     hasExplicitSort?: boolean;
 }
@@ -59,7 +59,7 @@ export default function Table({
     return (
         <HorizontalScroll
             label={caption}
-            variant={variant === 'default' ? 'default' : 'leaderboard'}
+            variant={variant === 'default' || variant === 'management' ? variant : 'leaderboard'}
         >
             <table
                 aria-busy={isLoading || undefined}

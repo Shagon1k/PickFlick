@@ -136,3 +136,15 @@
 .table.m-matrix .table__sort svg {
     flex-shrink: 0;
 }
+
+.table.m-management {
+    min-width: 830px;
+}
+
+.table.m-management td {
+    vertical-align: middle;
+}
+
+.table.m-management thead th {
+    border-top: 0;
+}

@@ -236,10 +236,23 @@ describe('buildArchive', () => {
             },
         });
     });
+    beforeAll(async () => {
+        await prisma.adminAuditEvent.create({
+            data: {
+                id: randomUUID(),
+                actorId: peer,
+                targetId: owner,
+                action: 'USER_REINSTATED',
+                changed: true,
+                revokedSessions: 0,
+            },
+        });
+    });
     beforeEach(() => {
         get.mockReset().mockResolvedValue({ body: avatarBytes, contentType: 'image/webp' });
     });
     afterAll(async () => {
+        await prisma.adminAuditEvent.deleteMany({ where: { targetId: owner } });
         await removeUsers(prisma, [owner, peer]);
         await prisma.accountAvatarObject.delete({ where: { key: avatarKey } });
         await prisma.movie.delete({ where: { id: movieId } });
@@ -257,6 +270,7 @@ describe('buildArchive', () => {
         expect(raw).not.toContain('a'.repeat(64));
         expect(archive.data).toMatchObject({
             profile: { id: owner, displayName: 'Test User', freeClubId: clubId },
+            adminAudit: [{ action: 'USER_REINSTATED', changed: true, revokedSessions: 0 }],
             providers: [{ provider: 'google', providerSubject: 'own-provider-subject' }],
             authSessions: [{ ipAddress: '192.0.2.1', userAgent: 'Own test browser' }],
             personalRatings: [{ movieId, score: 9, source: 'PERSONAL' }],

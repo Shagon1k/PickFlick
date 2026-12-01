@@ -141,6 +141,17 @@ async function collectPersonalData(tx: Prisma.TransactionClient, userId: string)
             select: { action: true, createdAt: true },
             orderBy: { createdAt: 'asc' },
         }),
+        adminAudit: await tx.adminAuditEvent.findMany({
+            where: { OR: [{ actorId: userId }, { targetId: userId }] },
+            select: {
+                id: true,
+                action: true,
+                changed: true,
+                revokedSessions: true,
+                createdAt: true,
+            },
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        }),
         billingEvents: await collectBillingEvents(tx, userId),
         exportJobs: await tx.dataExportJob.findMany({
             where: { userId },

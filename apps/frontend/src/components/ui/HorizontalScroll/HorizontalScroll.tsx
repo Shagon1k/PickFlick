@@ -14,7 +14,7 @@ export default function HorizontalScroll({
 }: {
     children: ReactNode;
     label: string;
-    variant?: 'default' | 'leaderboard' | 'ruled' | 'plain';
+    variant?: 'default' | 'leaderboard' | 'ruled' | 'plain' | 'management';
 }) {
     const frameRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
