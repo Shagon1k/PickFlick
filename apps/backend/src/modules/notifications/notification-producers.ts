@@ -45,7 +45,13 @@ export async function recordAuditNotifications(
     if (audit.subjectUserId !== audit.actorUserId)
         await recordNotification(tx, { ...input, recipientId: audit.subjectUserId });
     if (audit.action === 'ADMIN_TRANSFERRED' && audit.actorUserId !== audit.subjectUserId) {
-        await recordNotification(tx, { ...input, recipientId: audit.actorUserId });
+        // An App Admin operating outside the Club does not gain a Club notification.
+        const actorMembership = await tx.membership.findFirst({
+            where: { clubId: audit.clubId, userId: audit.actorUserId, status: 'ACTIVE' },
+            select: { id: true },
+        });
+        if (actorMembership)
+            await recordNotification(tx, { ...input, recipientId: audit.actorUserId });
     }
 }
 

@@ -87,7 +87,7 @@ copy-to-implementation matrix, Settings archive controls and outstanding public-
 records the accepted Stripe Managed Payments adapter and provider-neutral data boundary.
 
 [Phase 21 App Admin operations](phase-21-admin.md) defines #75 overview authorization and metrics, #76 User search, audited status commands and
-revocation, design comparison and the required exact-head hosted review.
+revocation, #77 Club search, ownership transfer and no-history deletion, design comparison and the required exact-head hosted review.
 
 ## Historical audits
 

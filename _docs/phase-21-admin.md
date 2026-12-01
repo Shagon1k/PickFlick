@@ -1,7 +1,8 @@
 # Phase 21: App Admin operations
 
-This implementation note covers [#75](https://github.com/Shagon1k/PickFlick/issues/75) and
-[#76](https://github.com/Shagon1k/PickFlick/issues/76).
+This implementation note covers [#75](https://github.com/Shagon1k/PickFlick/issues/75),
+[#76](https://github.com/Shagon1k/PickFlick/issues/76), and
+[#77](https://github.com/Shagon1k/PickFlick/issues/77).
 Project 3 owns task status. Roadmap Phase 21 owns acceptance; this document does not accept the
 phase or the required owner visual review.
 
@@ -266,3 +267,119 @@ The full smoke selection also passes all 168 checks in that image without retrie
 `pnpm verify` passes the production audit, full ESLint/Stylelint, Knip, formatting, workspace/test
 types, all 791 unit tests and production builds. New-head CI and exact-head hosted owner visual
 acknowledgment remain required.
+
+## Club ownership and deletion — #77
+
+Run `r_0e4126a07941d702335b` implements narrow Club operations in the existing Admin shell.
+Project 3 owns live status. Exact-head hosted preview and owner acknowledgment remain required
+before acceptance. No phase checkbox is accepted by this note.
+
+### Interfaces and safety boundaries
+
+- `GET /admin/clubs` accepts strict `q`, `plan=ALL|FREE|PRO`, and `page` filters. It searches
+  Club/current Admin names literally and case-insensitively, sorts by name/UUID, clamps stale
+  pages and returns at most 25 rows. Each repeatable-read snapshot rechecks ACTIVE/App Admin.
+  Rows contain Club UUID/name/lifecycle/creation date, current Admin UUID/name, active Membership
+  count, total Session count (including cancelled history), and the existing paid-through plan.
+  Descriptions, media, contribution data, email and provider identities are excluded. There is
+  no Admin SSE; refresh is explicit. Deleted Clubs are excluded.
+- `GET /admin/clubs/:clubId/targets` projects UUID/name for current ACTIVE non-Admin Memberships
+  whose accounts remain ACTIVE. It grants no Membership or private Club access. Suspended and
+  anonymized accounts and departed members are excluded. A target list is advisory: the command
+  rechecks eligibility under locks.
+- `PUT /admin/clubs/:clubId/operation` accepts a strict discriminated request: UUID `requestId`,
+  exact current Club-name `confirmation`, and `action=TRANSFER` with UUID `newOwnerId`, or
+  `action=DELETE`. Query selectors reject. The command serializes the request UUID, the new
+  Admin's existing administered-Club limit key for transfer, the Club, then actor/target User
+  rows in UUID order. This matches Club/Session, account-deletion and suspension lock ordering.
+  ACTIVE/App Admin is re-read before target or receipt disclosure.
+- Transfer accepts only a current active member with an ACTIVE account. The previous Admin
+  becomes a Member; the target becomes Admin. An adminless Club can recover to a current member;
+  arbitrary User assignment and new Membership creation are excluded. Active Clubs check the
+  target's existing administered-Club limit. Archived Clubs stay archived; reactivation retains
+  its own limit check. Membership/Session IDs, participation and history remain unchanged.
+  The existing partial unique index still prevents two active Admins. Both affected members
+  receive existing role-change notifications; an App Admin outside the Club receives no Club
+  notification or new private access.
+- Subscriptions and invoices remain with their accounts. No provider request, payment change,
+  cancellation or refund occurs. Club entitlements immediately follow the new Admin's existing
+  paid-through projection. A Club exceeding the resulting member limit keeps history and existing
+  participation; established access rules restrict new work and allow roster recovery.
+- Deletion retains Roadmap's no-Session-history rule, including cancelled/imported history.
+  Under the Club lock, it archives the soft-deleted tombstone, removes every active Membership
+  and revokes pending invitations in the same transaction as the Admin receipt. Existing member
+  and invitation reads deny access after commit. The tombstone retains Club metadata, including
+  its inaccessible avatar object reference; this operation does not claim physical media erasure.
+  Metadata/audit retention scheduling belongs to #78 and the privacy review. It never removes
+  Session history, personal ratings/accounts or subscriptions.
+- Migration `20261201000000_admin_club_operations` adds Club actions and nullable previous/new
+  owner UUIDs to the existing immutable-on-update AdminAuditEvent. `targetId` identifies the
+  Club for these actions; profile names and provider data are not copied. The UUID request ID
+  is the receipt key. Same actor/Club/action/target replays return the original result, including
+  after deletion or a later transfer; another operation with that key conflicts. Fresh transfer
+  to the current Admin records a no-op. Receipt retention bounds the replay guarantee.
+  Audit failure rolls back roles, lifecycle, invitations and notification intent together.
+  Personal archives include receipts involving the requester as actor, target or affected owner,
+  while continuing to omit peer identifiers.
+
+### Design comparison
+
+The exact sources are `design/prototypes/admin-panel.html` (Clubs table and transfer/delete
+confirmations), `design/prototypes/DESIGN.md`, `responsive-baselines.html` and current `DESIGN.md`.
+Rendered references and application views were inspected at 390 and 1440px. Desktop keeps the
+218px sidebar, bounded seven-column table, search/plan/count toolbar and paired row actions.
+Mobile puts search above plan/count, retains table-local scrolling and uses the existing Admin
+film strip. Shared current chrome, focus treatment and footer supersede the older prototype.
+The implementation uses Table, TableSearch, Select, Avatar, Button, Modal, TextInput and Alert.
+Dialogs keep the header divider, consequence note, exact-name input, owner selector and final
+separate danger action; mobile stacks actions. Additional effect copy follows the actual history
+and billing rules. No default target is selected. Pagination/refresh and lifecycle/adminless cues
+support the bounded operational projection. Prototype permanent-history deletion copy is
+superseded by Roadmap's no-history rule and audit tombstone.
+
+### Verification and acceptance handoff
+
+Verified under Node 24.15.0 and pnpm 11.25.0:
+
+- All 53 migrations apply to a new isolated local PostgreSQL `pickflick_test` database.
+- `pnpm verify` passes: production audit (zero high/critical findings), ESLint/Stylelint, Knip,
+  formatting, workspace/test types, 791 unit tests in 80 files, and production builds. Final
+  journey-file lint and root test type-check also pass.
+- 44 selected integration checks pass across Admin, notifications, account deletion and personal
+  archives. Final focused reruns pass all nine Club-command checks, including uppercase UUID
+  replay and the observed Club-lock race, and all three archive checks, including both affected
+  owner projections without peer identifiers. Invalid authority/targets/names, literal search,
+  bounded paging, entitlement limits, audit immutability, retry receipts and audit-failure rollback
+  are covered.
+- `tests/journeys/admin-clubs.spec.ts` passes through the production frontend and real API,
+  using Better Auth test-plugin sessions against the isolated database. It verifies denied
+  non-Admin entry, transfer with one Admin and unchanged Session history, history-deletion
+  rejection, successful empty-Club deletion, revoked member/private access and persisted receipts.
+- All 26 focused Admin browser behavior checks pass in the digest-pinned Linux Playwright image.
+  They include axe and page overflow at 390/768/1024/1440, keyboard confirmation/focus return,
+  history rejection, filters, empty/denied/offline states and a committed lost-response retry.
+  The scan waits for the fading owner listbox to leave the accessibility tree; hidden Select
+  listboxes remain mounted. No accessibility rule, pixel threshold or application control is weakened.
+- Six focused visual checks pass during baseline generation. All six new Club/table/dialog PNGs
+  at 390/1440 and the two changed desktop Overview/Users captures were inspected against rendered
+  references. Medium shared avatars and wrapping dates retain the reference scanning cues and
+  keep row actions visible. Existing User dialog baselines remain unchanged; the two existing-image
+  differences are the new Clubs navigation entry. Screenshot comparison still uses zero tolerance.
+
+The full mock-backed smoke selection passes all 173 checks. The full visual selection passes all
+132 checks at zero pixel tolerance.
+
+Browser runs reuse the repository configurations with an alternate API loopback port and automatic
+web-server startup disabled. The full mock-backed selection uses the canonical browser port 41730;
+an initial alternate-browser-port run failed an existing checkout fixture redirect to that port,
+so it is excluded from passing evidence. No billing fixture or assertion was changed. Builds/type generation finish before serving browser assets. The
+first container-to-host attempts could not reach the separate rootless network; later runs put
+both servers and browsers in the pinned environment. Interrupted command sessions and transient
+failed scans are excluded from passing evidence.
+
+The isolated PostgreSQL fixture container and its anonymous volume, real-API journey container
+and mock-backed browser container were removed. Existing local services were preserved; the
+managed worktree remains for PR/owner review.
+
+The exact pushed head still requires a hosted preview and owner visual acknowledgment. Local
+engineering screenshots, CI and a Draft PR do not satisfy that acceptance checkpoint.
