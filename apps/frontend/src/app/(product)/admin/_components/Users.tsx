@@ -125,9 +125,7 @@ export default function Users({ data, query }: { data: IAdminUsers; query: TAdmi
                 />
                 <span role="status">{isPending ? 'Loading users…' : countLabel}</span>
             </div>
-            <span className="visually-hidden" role="status">
-                {message}
-            </span>
+            {message ? <Alert tone="success">{message}</Alert> : null}
             {error && !isOpen ? <Alert tone="danger">{error}</Alert> : null}
             <Table
                 caption="Users"
@@ -148,7 +146,12 @@ export default function Users({ data, query }: { data: IAdminUsers; query: TAdmi
                             </div>
                         ),
                         role: user.appRole === 'APP_ADMIN' ? 'App Admin' : 'User',
-                        plan: user.plan === 'PRO' ? 'Pro' : 'Free',
+                        plan:
+                            user.plan === 'PRO' ? (
+                                <span className={styles.users__pro}>Pro</span>
+                            ) : (
+                                'Free'
+                            ),
                         clubs: user.clubCount,
                         joined: (
                             <span className={styles.users__date}>

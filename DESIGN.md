@@ -1231,10 +1231,14 @@ retains full-width search, status/count controls and User, Role, Tier, Clubs, Jo
 action columns. Mobile stacks search above the status/count row and bounds horizontal scrolling
 to the table. The shared management-table variant preserves column width and accessible caption
 semantics. Pagination and refresh reflect the server's bounded results.
+Status labels pair colored dots with green Active or red Suspended text using semantic tokens;
+Pro uses gold text at weight 600.
 
 Both suspension and reinstatement require the current typed name, following Roadmap Phase 21.
 Dialog copy names sign-out and new-sign-in effects. Input and the request identity survive failure
-for retry; completion reports session revocation or reinstatement without extra profile data.
+for retry; completion reports session revocation or reinstatement without extra profile data
+in a visible inline success Alert with a polite live announcement, including when a filter removes
+the affected row. This operational receipt is an exception to DES-017's assistive-only success rule.
 Dialogs trap focus, return to the row action and fall back to search when filtering removes it.
 The prototype's Support role remains fixture-only. See [Phase 21 source comparison and checks](_docs/phase-21-admin.md#user-suspension-and-reinstatement--76);
 exact-head hosted owner visual acceptance remains pending.

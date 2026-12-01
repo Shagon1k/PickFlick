@@ -53,7 +53,10 @@ for (const viewport of canonicalViewports) {
             const restore = page.getByRole('dialog', { name: 'Reinstate Maya Chen?' });
             await restore.getByLabel('Type Maya Chen to confirm').fill('Maya Chen');
             await restore.getByRole('button', { name: 'Reinstate user', exact: true }).click();
-            await expect(trigger).toBeVisible();
+            await expect(
+                page.getByRole('status').filter({ hasText: 'Reinstatement recorded.' }),
+            ).toBeVisible();
+            await expect(trigger).toBeEnabled();
             await page.getByRole('searchbox').fill('');
             await expect(page.getByText('6 users', { exact: true })).toBeVisible();
             await page.getByRole('combobox', { name: 'Filter user status' }).click();
@@ -66,6 +69,10 @@ for (const viewport of canonicalViewports) {
                 .getByRole('button', { name: 'Reinstate user', exact: true })
                 .click();
             await expect(page.getByText('No users match these filters.')).toBeVisible();
+            const receipt = page.getByRole('status').filter({ hasText: 'Reinstatement recorded.' });
+            await expect(receipt).toBeVisible();
+            await expect(receipt).toHaveCSS('clip', 'auto');
+            await expect(receipt).toHaveAttribute('aria-live', 'polite');
             await expect(page.getByRole('searchbox')).toBeFocused();
             await page.getByRole('searchbox').fill('nothing-matches');
             await expect(page.getByText('No users match these filters.')).toBeVisible();

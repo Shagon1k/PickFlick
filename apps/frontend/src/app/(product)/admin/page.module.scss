@@ -224,18 +224,35 @@
 }
 
 .users__status {
-    display: inline-block;
+    display: inline-flex;
+    gap: calc(var(--gap-xs) * 0.75);
+    align-items: center;
     padding: calc(var(--gap-xs) / 2) var(--gap-xs);
     font: var(--fs-micro)/var(--lh-ui) var(--font-mono);
+    color: var(--success-text);
     text-transform: uppercase;
     white-space: nowrap;
     border: 1px solid var(--success-border);
     border-radius: var(--radius);
 
+    &::before {
+        width: 5px;
+        height: 5px;
+        content: '';
+        background: currentColor;
+        border-radius: var(--radius-pill);
+        opacity: 0.8;
+    }
+
     &[data-status='SUSPENDED'] {
         color: var(--danger-text);
         border-color: var(--danger-border);
     }
+}
+
+.users__pro {
+    font-weight: 600;
+    color: var(--gold);
 }
 
 .users__date {

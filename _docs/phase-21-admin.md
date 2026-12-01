@@ -149,15 +149,17 @@ The implementation reuses TableSearch, Select, Avatar, Button, ConfirmDialog, Al
 HorizontalScroll. Table's management variant hides its accessible caption visually, preserves the
 830px column composition and vertically aligns cells. The management dialog variant retains the reference
 header divider, separate revocation warning and stacked mobile actions while reusing the shared
-focus, input and button primitives. Success is announced through a live region; updated row status
-is the visible outcome, following DESIGN.md. Paging and explicit refresh are necessary
-for the bounded server projection. Offline/error feedback preserves confirmation input and its
-request UUID so a lost response can be retried. The action retains an explicit focus destination
+focus, input and button primitives. The inline success Alert visibly reports the receipt and
+announces it politely, even when a status filter removes the row. Status dots, green Active text
+and gold semibold Pro labels follow the canonical scanning cues using shared tokens.
+Paging and explicit refresh are necessary for the bounded server projection. Offline/error
+feedback preserves confirmation input and its request UUID so a lost response can be retried.
+The action retains an explicit focus destination
 and falls back to search if a status filter removes the row.
 
 ### Verification and acceptance handoff
 
-Verified under Node 24.15.0 and pnpm 11.25.0:
+Verified during the original #76 delivery under Node 24.15.0 and pnpm 11.25.0:
 
 - Production dependency audit: no high/critical advisories. Existing lower-severity metadata and
   the previously approved exception policy remain unchanged.
@@ -185,6 +187,25 @@ finish before browser runs. Earlier interrupted command sessions, overlapping ar
 and a server whose assets were invalidated by type generation are excluded from passing evidence.
 The isolated PostgreSQL fixture container and its anonymous volume were removed; existing local
 services were preserved.
+
+### Review fix round 1 — 2026-12-01
+
+The three captured review findings restore visible operation receipts, status scanning cues and
+Pro emphasis. The filtered-row browser check verifies an unclipped, polite status region; the
+flow waits for reinstatement's refresh before changing search. All 16 focused Admin behavior
+checks pass. The 390/1440 Users and receipt renders were inspected against the canonical Users
+panel and current Design rules. Only the two populated Users baselines change; both dialog
+baselines remain byte-identical. All 130 visual checks pass in the pinned Linux image at zero
+pixel tolerance.
+
+The full smoke selection records 163 passes and one timeout in the untouched two-client
+Nomination offline-recovery case. That case passes when rerun alone with one worker; the
+failed full run is retained as a verification limitation.
+
+Full ESLint/Stylelint, Knip, formatting, workspace/test type-check, all 791 unit tests and production
+builds pass. `pnpm verify` stops at the production dependency audit on the unaccepted critical
+`cross-spawn` advisory `GHSA-ghv9-86vm-4v8m`. Dependencies and the exception policy are unchanged
+in this bounded UI review fix.
 
 The exact pushed head must be hosted on preview and the owner must acknowledge the required
 visual review before #76 is accepted. Local checks do not satisfy that owner checkpoint.
