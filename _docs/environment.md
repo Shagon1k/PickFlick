@@ -118,8 +118,7 @@ variable, never its value.
 | `POISKKINO_API_KEY`                                | Server-held X-API-KEY, required when PoiskKino is enabled.                                                                     | Yes    |
 | `THETVDB_READ_TOKEN`                               | Server-held TheTVDB v4 bearer token, required when enabled; refresh/provision through the provider's login flow before expiry. | Yes    |
 | `TMDB_READ_TOKEN`                                  | Server-held TMDB API read access token, required when enabled. Never a browser variable.                                       | Yes    |
-| `CATALOG_REFRESH_HOURS`                            | Cache freshness age, 1–720 hours; default 24. The worker cadence decision is pending ADR-016.                                  | No     |
-| `CATALOG_STALE_HOURS`                              | Maximum total cache age for explicit transient-failure fallback, 1–2160 hours and at least the refresh age; default 168.       | No     |
+| `CATALOG_STALE_HOURS`                              | Maximum total cache age for explicit transient-failure fallback, 48–2160 hours; default 168.                                   | No     |
 
 \* Except the published production address.
 
@@ -356,3 +355,10 @@ warning. The client reconnects and restores subscriptions. Reconciliation reads 
 state on initial connection, reconnect, focus and every five minutes. Heartbeats every thirty
 seconds recheck stream authorization without causing REST requests. No Redis queue, Streams,
 cache, outbox or notification replay is configured.
+
+Application settings now own catalog cache freshness (12/24/48 hours, default 24).
+`CATALOG_REFRESH_HOURS` is retired and removed from Compose; existing values have no effect.
+`CATALOG_STALE_HOURS` must be at least 48 hours and still bounds opt-in transient fallback.
+Run the application-settings migration before the new API/worker; it seeds registration open,
+maintenance off, new-Club Free limit 8, freshness 24 hours and Admin audit retention 90 days.
+No deployment or credential change is authorized by this reference.

@@ -34,7 +34,6 @@ x-runtime-environment: &runtime-environment
     CATALOG_ENABLED: 'false'
     CATALOG_PROVIDER: poiskkino-thetvdb
     CATALOG_LOCALE: en-US
-    CATALOG_REFRESH_HOURS: ${CATALOG_REFRESH_HOURS:-24}
     CATALOG_STALE_HOURS: ${CATALOG_STALE_HOURS:-168}
 
 services:

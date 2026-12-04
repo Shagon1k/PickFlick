@@ -29,7 +29,15 @@ export async function getClubEntitlements(
         where: { clubId, role: 'ADMIN', status: 'ACTIVE', user: { status: 'ACTIVE' } },
         select: { userId: true },
     });
-    return admin ? getUserEntitlements(database, admin.userId, now) : getTierEntitlements('FREE');
+    const entitlements = admin
+        ? await getUserEntitlements(database, admin.userId, now)
+        : getTierEntitlements('FREE');
+    if (entitlements.tier === 'PRO') return entitlements;
+    const club = await database.club.findUniqueOrThrow({
+        where: { id: clubId },
+        select: { freeMemberLimit: true },
+    });
+    return { ...entitlements, memberLimit: club.freeMemberLimit };
 }
 
 export async function needsFreeClubSelection(

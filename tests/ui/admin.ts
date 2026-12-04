@@ -7,6 +7,7 @@ import type {
 } from '@pickflick/contracts';
 
 import { handleAdminClubs } from './admin-clubs.ts';
+import { handleAdminSettings } from './admin-settings.ts';
 import {
     readJson,
     rejectMethod,
@@ -21,19 +22,25 @@ export function handleAdmin(request: TMockRequest, response: TMockResponse): boo
     if (
         url.pathname !== '/admin/overview' &&
         url.pathname !== '/admin/users' &&
+        url.pathname !== '/admin/settings' &&
         url.pathname !== '/admin/clubs' &&
         !/^\/admin\/clubs\/[^/]+\/(targets|operation)$/u.test(url.pathname) &&
         !/^\/admin\/users\/[^/]+\/status$/u.test(url.pathname)
     )
         return false;
     const isMutation = url.pathname.endsWith('/status') || url.pathname.endsWith('/operation');
-    if (rejectMethod(request, response, isMutation ? 'PUT' : 'GET')) return true;
+    if (
+        url.pathname !== '/admin/settings' &&
+        rejectMethod(request, response, isMutation ? 'PUT' : 'GET')
+    )
+        return true;
     const token = request.headers.cookie?.match(/pickflick.session_token=([^;]+)/u)?.[1];
     if (!token?.startsWith('valid')) sendError(response, 401, 'UNAUTHORIZED', 'admin-auth');
     else if (!token.includes('app-admin')) sendError(response, 403, 'FORBIDDEN', 'admin-role');
     else if (token.includes('unavailable'))
         sendError(response, 503, 'SERVICE_UNAVAILABLE', 'admin-unavailable');
     else if (url.pathname === '/admin/overview') sendOverview(response, token);
+    else if (url.pathname === '/admin/settings') handleAdminSettings(request, response, token);
     else if (url.pathname.startsWith('/admin/clubs'))
         handleAdminClubs(request, response, token, url);
     else if (isMutation) updateUser(request, response, token, url.pathname.split('/')[3]!);

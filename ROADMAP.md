@@ -648,8 +648,8 @@ Hexagons are verification gates. The graph shows the main dependencies; each pha
 its own.
 
 **Where the build stands:** Phases 0–7 and 9–12 are Done; their gates (Phase 6 for 1–5, Phase 12
-for 7–11) recorded the evidence. Phase 8 stays In progress for scheduled Movie refresh pending
-ADR-016. Phase 13 (Watching, Rating & Completion) is active.
+for 7–11) recorded the evidence. Phase 8 stays In progress for the persisted on-demand freshness control and its #78 review
+checkpoint ([ADR-022](_docs/decisions/README.md#adr-022--refresh-catalog-data-on-demand)). Phase 13 (Watching, Rating & Completion) is active.
 
 ### Phase 0 — Guidance Baseline · Done
 
@@ -966,8 +966,8 @@ related titles
 - [x] Implement authenticated global search with loading, no-results, stale-safe, provider-error, and
       keyboard behavior.
 - [x] Implement Movie Details metadata, trailer, credits, trusted outbound links, and related titles.
-- [ ] Implement scheduled Movie refresh and the later Admin cadence contract after ADR-016
-      approval. The existing Nomination worker does not refresh the catalog.
+- [ ] Expose persisted 12/24/48-hour cache freshness through App Admin settings (#78).
+      Refresh expired search/details only when requested; do not crawl the provider or saved Movies.
 - [x] Keep fixture posters out of production data and record each source’s attribution and usage terms.
 
 **Acceptance:**
@@ -976,7 +976,7 @@ related titles
       from provider failure and rate limits.
 - [x] Global search is authorized, responsive, keyboard-accessible, and routes to stable Movies.
 - [x] On-demand cache freshness and explicitly bounded stale-data fallback are implemented.
-- [ ] Scheduled refresh jobs are idempotent, observable and configurable through the later Admin contract.
+- [ ] The persisted App Admin freshness setting controls subsequent catalog reads and passes #78 acceptance.
 - [x] Movie Details matches the design without implying AI personalization.
 
 **Out of scope:** Personal Rating, Watchlist changes, AI recommendations, and nominations.
@@ -985,15 +985,15 @@ The internal catalog structure follows
 [ADR-017](_docs/decisions/README.md#adr-017--keep-movie-identity-independent-of-catalog-sources).
 The default source combination is PoiskKino + TheTVDB. Provider switching retains UUIDs and
 requires filling missing external correspondences; live response completeness remains separate.
-Scheduled refresh remains unimplemented at the ADR-016 checkpoint; closed delivery issues
-do not satisfy that acceptance item.
+The owner replaced scheduled refresh with on-demand freshness during #78. ADR-022 supersedes
+the unaccepted queue proposal; #78 still requires its own engineering and hosted owner review.
 
 **Recorded evidence:** #36–#38 delivery was accepted by 2026-10-11. Their delivery
 records include canonical-ID concurrency, provider/cache failure handling, authenticated search,
 private media, read-only details, attribution and responsive checks. The final Movie Details
 record passed 379 unit tests, 85 API/database integration checks and 26 browser smoke checks.
-These are dated delivery results, not current suite totals. Scheduled refresh is absent from
-code and ADR-016 remains Proposed, so this phase retains an unchecked refresh acceptance item.
+These are dated delivery results, not current suite totals. The later #78 freshness control and
+its review remain a separate acceptance item; no scheduled catalog worker is required (ADR-022).
 Provider commercial/media rights remain with existing #89; no licensing approval is implied.
 
 ### Phase 9 — Session Creation & Participant Roster · Done
@@ -1189,6 +1189,9 @@ issues or findings register, and no Phase 13 functionality.
 Carried forward, not Phase 12 blockers: attribution for PoiskKino and TheTVDB before public launch
 (#89), the final browser and device matrix including Safari (Phase 24), and scheduled Movie refresh
 (Phase 8, ADR-016).
+
+Later owner clarification in #78 replaces that scheduled-refresh carry-forward with on-demand
+cache freshness (ADR-022); provider rights and the browser/device matrix remain separate gates.
 
 ### Phase 13 — Watching, Rating & Completion · In progress
 
@@ -1581,7 +1584,7 @@ webhooks · [#73](https://github.com/Shagon1k/PickFlick/issues/73) subscription-
 
 [App Admin implementation and verification](_docs/phase-21-admin.md) records overview authorization,
 metric definitions and freshness, plus User search, audited suspension/reinstatement, transactional
-session revocation, plus confirmed Club transfer/no-history deletion and outstanding hosted owner review.
+session revocation, confirmed Club transfer/no-history deletion, settings/retention boundaries and outstanding hosted owner review.
 
 **Dependencies:** Phase 20 billing data; all earlier modules; observability and audit foundations.
 
@@ -1596,8 +1599,9 @@ indicators
 - [ ] Implement overview metrics, activity, subscription mix, and privacy-safe aggregates.
 - [ ] Implement User search and filters, suspend and reinstate, session revocation, and status.
 - [ ] Implement Club search and filters, ownership transfer, deletion, and plan and usage views.
-- [ ] Implement registration and verified-email defaults, maintenance mode, the Free member default,
-      catalog refresh cadence, and audit retention settings.
+- [ ] Implement registration controls and fixed provider-verified email at registration, maintenance for new
+      non-admin sign-in, a Free member default for new Clubs, on-demand catalog cache freshness,
+      and AdminAuditEvent retention (30/60/90 days; default 90).
 - [ ] Require typed-name confirmations, validate transfer targets, make sensitive operations
       idempotent, and record AdminAuditEvents.
 - [ ] Show the health, job, and provider indicators operations need, without a Support role.
@@ -1612,7 +1616,15 @@ indicators
 - [ ] Admin tables, filters, dialogs, and settings pass design and accessibility checks on desktop
       and mobile.
 
-**Out of scope:** A Support role and arbitrary database editing.
+**Out of scope:** A Support role, arbitrary database editing, and background catalog crawling.
+
+Owner decisions for #78: maintenance denies only new non-admin sign-in, preserving existing
+sessions and App Admin entry; email verification remains mandatory at registration. New Clubs
+snapshot the Free member limit (initially 8; allowed 2–50), including Clubs initially on Pro;
+existing Clubs retain their stored limits. Cache freshness is 12, 24 or 48 hours (default 24),
+with refresh only on request. Only AdminAuditEvent uses the 30/60/90-day retention control
+(default 90); shorter periods apply on the next cleanup and increases cannot restore deleted
+records. Club/Session/billing audit and legal/privacy sign-offs remain separate.
 
 ### Phase 22 — PWA & Mobile Installability · Not started
 
@@ -1859,7 +1871,7 @@ Source: owner decision in [#193 review](https://github.com/Shagon1k/PickFlick/pu
 
 Consolidated on 2026-10-21 against the current code and existing Project 3 records. Closed delivery
 issues establish their accepted delivery boundary; they do not prove new branch changes or an
-unimplemented feature. Phase 8 keeps its missing refresh-work acceptance explicit.
+unimplemented feature. Phase 8 keeps its #78 freshness-control acceptance explicit.
 
 | Phase                                                  | Status      | Evidence                                                                                                           |
 | ------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -1871,7 +1883,7 @@ unimplemented feature. Phase 8 keeps its missing refresh-work acceptance explici
 | 5 — Clubs, Membership & Roles                          | Done        | Role, lifecycle and private Club boundary accepted by #32.                                                         |
 | 6 — Human Verification & Bug Fixing I                  | Done        | #32 closed 2026-09-28 with checked gate acceptance; durable notes consolidated above.                              |
 | 7 — Club Hub & Club Invitations                        | Done        | Club switching, invitations and membership accepted; current corrections are verified within Phase 12.             |
-| 8 — Movie Catalog, Sources & Global Search             | In progress | #36–#38 delivered; scheduled refresh and its Admin cadence contract remain unimplemented pending ADR-016 approval. |
+| 8 — Movie Catalog, Sources & Global Search             | In progress | #36–#38 delivered; #78 adds on-demand freshness controls under ADR-022; hosted owner acceptance remains open.      |
 | 9 — Session Creation & Participant Roster              | Done        | Persistence and live roster workflows accepted; shared joining and legacy token rules are canonical.               |
 | 10 — Nomination & Deadline Automation                  | Done        | Nomination delivery accepted; Session-row deadlines, transitions, outbox intent and version polling are active.    |
 | 11 — Selection & Winner Resolution                     | Done        | Selection delivery accepted; immutable ballots/results, deterministic closure and filtered projections are active. |
@@ -1881,7 +1893,8 @@ unimplemented feature. Phase 8 keeps its missing refresh-work acceptance explici
 | 18 — Human Verification & Bug Fixing III               | Done        | #63, PRs #199 and #205: owner-accepted verification and fixes for Phases 13–17 (2026-11-06).                       |
 | 19 — Profile, Privacy, Import/Export & Deletion        | In progress | Policy preparation; owner and legal/privacy disposition remains required before dependent implementation.          |
 | 20 — Subscription & Entitlements                       | In progress | Accepted billing decision and sandbox setup; runtime checks remain in the delivery issues.                         |
-| 21–22                                                  | Not started |                                                                                                                    |
+| 21 — App Admin & Operational Controls                  | In progress | Overview, User/Club operations and settings are implemented; hosted owner acceptance remains open.                 |
+| 22 — PWA & Mobile Installability                       | Not started |                                                                                                                    |
 | 23 — Security, SEO, Observability & Release Readiness  | Not started | Release candidate, including retention cleanup under #87.                                                          |
 | 24 — Human Verification & Bug Fixing IV                | Not started | Final UAT and Go/No-Go.                                                                                            |
 | 25 — Production Deploy                                 | Not started | Needs the Phase 24 Go.                                                                                             |

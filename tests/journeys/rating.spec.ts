@@ -6,6 +6,8 @@ import { connectJourneyBackend } from '../../apps/backend/src/testing/journeys.t
 import { expectSessionPhase } from '../ui/session-facts';
 import { openVisitor } from './visitors';
 
+const DAY_MS = 86_400_000;
+
 async function createRatingJourney(browser: Browser) {
     const backend = await connectJourneyBackend();
     const { prisma } = backend;
@@ -18,7 +20,8 @@ async function createRatingJourney(browser: Browser) {
         type: 'PRE_SELECTED',
         phase: 'RATING',
         movieId: movie.id,
-        scheduledAt: new Date('2026-12-01T20:00:00Z'),
+        // Rating excludes screenings before Membership; keep this fixture after its new members.
+        scheduledAt: new Date(Date.now() + DAY_MS),
         location: 'Screening room',
     });
     async function cleanup() {

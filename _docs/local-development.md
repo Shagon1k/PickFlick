@@ -87,8 +87,8 @@ You can use approved UAT catalog credentials locally, but keep local database/st
 and OAuth origin settings. Synthetic Google values in `.env.example` do not enable live sign-in;
 configure a client whose callback matches local `AUTH_BASE_URL`.
 
-Search and details populate the cache on demand. `CATALOG_REFRESH_HOURS` controls read freshness;
-it does not start a scheduled refresh worker. Missing/failed posters have a placeholder and must
+Search and details populate the cache on demand. App Admin settings control read freshness (12/24/48 hours);
+expiry does not start a background refresh. `CATALOG_REFRESH_HOURS` is retired. Missing/failed posters have a placeholder and must
 not be replaced with prototype film images. See the [environment reference](environment.md).
 
 ## Local services

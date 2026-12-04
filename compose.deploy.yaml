@@ -28,7 +28,6 @@ x-runtime-environment: &runtime-environment
     POISKKINO_API_KEY: '${POISKKINO_API_KEY:-}'
     THETVDB_READ_TOKEN: '${THETVDB_READ_TOKEN:-}'
     TMDB_READ_TOKEN: '${TMDB_READ_TOKEN:-}'
-    CATALOG_REFRESH_HOURS: ${CATALOG_REFRESH_HOURS:-24}
     CATALOG_STALE_HOURS: ${CATALOG_STALE_HOURS:-168}
 
 x-application-service: &application-service

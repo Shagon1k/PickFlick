@@ -1,9 +1,49 @@
 'use server';
 
-import { adminClubOperationSchema, adminUserStatusSchema, HTTP_STATUS } from '@pickflick/contracts';
+import {
+    adminClubOperationSchema,
+    adminSettingsCommandSchema,
+    adminUserStatusSchema,
+    HTTP_STATUS,
+} from '@pickflick/contracts';
 
-import { getAdminTransferTargets, operateAdminClub, setAdminUserStatus } from '#api/admin.server';
+import {
+    getAdminTransferTargets,
+    operateAdminClub,
+    setAdminSettings,
+    setAdminUserStatus,
+} from '#api/admin.server';
 import { getFailureMessage } from '#lib/action-failure';
+
+export async function changeAdminSettings(input: unknown) {
+    const parsed = adminSettingsCommandSchema.safeParse(input);
+    if (!parsed.success)
+        return { ok: false as const, message: 'Check the settings and confirmation.' };
+    try {
+        return { ok: true as const, result: await setAdminSettings(parsed.data) };
+    } catch (error) {
+        return {
+            ok: false as const,
+            message: getFailureMessage(error, {
+                request: 'Application settings',
+                reasons: {
+                    SETTINGS_CHANGED:
+                        'Another Admin saved settings. Reload settings before reviewing your changes again.',
+                    REQUEST_REUSED:
+                        'This request belongs to another operation. Reload settings before trying again.',
+                },
+                statuses: [
+                    [
+                        [HTTP_STATUS.UNAUTHORIZED, HTTP_STATUS.FORBIDDEN],
+                        'Your App Admin access is no longer available. Reload the page.',
+                    ],
+                ],
+                fallback:
+                    'The outcome could not be confirmed. Retry this confirmation safely, or reload settings to check the saved values.',
+            }),
+        };
+    }
+}
 
 export async function changeUserStatus(userId: string, input: unknown) {
     const parsed = adminUserStatusSchema.safeParse(input);

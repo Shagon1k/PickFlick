@@ -54,8 +54,9 @@ No live personal data or credentials were inspected.
 
 `AdminAuditEvent` now stores actor/target UUIDs, action, changed flag, revoked-session count and
 time. It copies no names/emails, survives anonymization and appears in own archives without peer
-UUIDs. The approved audit period still needs the #78 retention scheduler; this delivery does not
-claim automated purging.
+UUIDs. #78 implements bounded hourly AdminAuditEvent cleanup with 30/60/90-day choices
+(default 90); its engineering/hosted review is tracked in Phase 21. The #64 preparation itself
+does not run cleanup or accept the separate legal/privacy gates.
 
 `ClubAuditEvent` also retains actor/subject User and Membership references under restrictive foreign
 keys. Its sensitive-action evidence needs the approved audit retention schedule and a deletion
