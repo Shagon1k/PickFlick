@@ -466,8 +466,8 @@ Verified locally under Node 24.15.0 and pnpm 11.25.0:
   before/after receipts, lost-response replay, audit-failure rollback, new-Club/Pro limits, auth hooks
   and database insert enforcement, and retention cutoff/concurrent sweeps with other history intact.
 - Production audit, full ESLint/Stylelint, Knip and formatting checks pass. Workspace and root test
-  types pass after repairing the new mock's `readJson` signature and validation code. The full unit suite passes 794 tests in 81 files and production builds pass. Final UI gate
-  results and exact-head CI are recorded in the PR acceptance evidence.
+  types pass. The full unit suite passes 794 tests in 81 files and production builds pass.
+  Exact-head CI is recorded in the PR acceptance evidence.
 - The 60 auth-return allowlist checks include the exact Application settings return target. No
   arbitrary Admin query or authority selector is accepted. OAuth error copy also handles the
   callback's uppercase operational codes without rendering provider error bodies.
@@ -477,9 +477,26 @@ Verified locally under Node 24.15.0 and pnpm 11.25.0:
   changes add only the Application settings navigation entry. Shared current chrome/footer and
   the explicit operational snapshot remain intentional differences from the older prototype.
 - The eight Admin visual checks pass in the digest-pinned Linux Playwright image. Axe and page
-  overflow pass at 390/768/1024/1440. Full smoke/visual gate results belong to the PR evidence;
-  the earlier overlapping-run artifact `ENOENT` failures are excluded from passing evidence.
+  overflow pass at 390/768/1024/1440. The complete local smoke selection passes all 180 tests
+  and the full visual selection passes all 134 tests at zero pixel tolerance. The earlier
+  overlapping-run artifact `ENOENT` failures are excluded from passing evidence.
 - Compose rendering/topology checks pass. No dependency or new environment variable is added.
   No deployment, production mutation or broad audit/history purge is performed by this run.
   The exact pushed SHA must be hosted on preview and acknowledged by the owner before #78 is
   accepted. Implementation approval does not accept that checkpoint or any legal/privacy gate.
+
+### CI repair — Rating fixture chronology
+
+Run `47292297309` on source `6ac6619257d5ac0a36edb3f884a7f41e4bcd0490` passes static,
+security, images, database integration, worker/E2E smoke and both full UI selections, but two
+Rating journeys time out waiting for absent score controls. The trace confirms the pending radio
+click; the failure screenshot shows Rating without a submission form. Their fixed screening date,
+1 December 2026, has aged before Memberships created during the 4 December run. The existing
+`predatesMembership` rule correctly excludes those participants; cleanup's context error masks
+the original 120-second timeout.
+
+The fixture now schedules its screening one day after setup, preserving the required order as
+the clock advances. Production behavior, eligibility checks, assertions, timeouts, retries and
+quality-gate coverage are unchanged. All three Rating journeys pass through the built frontend
+and real API against isolated PostgreSQL/Redis/MinIO. Final full-journey and new-head CI evidence
+belongs to [PR #220](https://github.com/Shagon1k/PickFlick/pull/220).
