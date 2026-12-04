@@ -57,6 +57,10 @@ Rules the backend enforces during sign-in (`apps/backend/src/modules/auth/auth.c
   Explicit linking is deferred (see the Roadmap Decision Log), so each User has one provider.
 - **Verified email.** A new User is created only when the provider says the email is verified.
 - **Active Users only.** No session is created for a suspended User.
+- **Operational access settings.** Persisted registration closure blocks new accounts only.
+  Maintenance blocks new non-admin sign-in; existing sessions continue to refresh and App Admins
+  can sign in. Hooks return bounded errors, and insert triggers serialize callbacks already in
+  flight with settings changes. Email verification remains mandatory at registration.
 - **No provider tokens.** PickFlick needs only the provider subject, so access, refresh, and ID
   tokens are cleared before the account row is written.
 - **Scopes.** Google gets `openid email profile`. Apple shares a name only on first consent; when it

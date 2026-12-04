@@ -3,12 +3,18 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { getAccount } from '#api/account.server';
-import { getAdminClubs, getAdminOverview, getAdminUsers } from '#api/admin.server';
+import {
+    getAdminClubs,
+    getAdminOverview,
+    getAdminSettings,
+    getAdminUsers,
+} from '#api/admin.server';
 import { buildLoginPath } from '#api/auth-session.server';
 import AdminShell from '#components/shells/AdminShell/AdminShell';
 import SystemState from '#components/shells/SystemState/SystemState';
 import { ApiError } from '#lib/api.server';
 
+import ApplicationSettings from './_components/ApplicationSettings';
 import Clubs from './_components/Clubs';
 import Overview from './_components/Overview';
 import Users from './_components/Users';
@@ -55,6 +61,12 @@ export default async function AdminPage({
             icon: 'clubs' as const,
             current: view.tab === 'clubs',
         },
+        {
+            href: '/admin?tab=application',
+            label: 'Application settings',
+            icon: 'settings' as const,
+            current: view.tab === 'application',
+        },
     ];
     let panel;
     let account;
@@ -71,7 +83,7 @@ export default async function AdminPage({
     );
 }
 
-function renderFailure(error: unknown, view: 'users' | 'clubs' | 'overview') {
+function renderFailure(error: unknown, view: 'users' | 'clubs' | 'overview' | 'application') {
     const path = view === 'overview' ? '/admin' : `/admin?tab=${view.toLowerCase()}`;
     if (
         !(
@@ -101,6 +113,8 @@ function renderFailure(error: unknown, view: 'users' | 'clubs' | 'overview') {
 }
 
 function parseFilters(tab: TSearchValue, parameters: Record<string, TSearchValue>) {
+    if (tab === 'application' && Object.keys(parameters).length === 0)
+        return { tab: 'application' as const };
     if (tab === undefined && Object.keys(parameters).length === 0)
         return { tab: 'overview' as const };
     if (tab === 'users') {
@@ -116,6 +130,10 @@ function parseFilters(tab: TSearchValue, parameters: Record<string, TSearchValue
 
 async function loadPanel(view: NonNullable<ReturnType<typeof parseFilters>>) {
     switch (view.tab) {
+        case 'application': {
+            const data = await getAdminSettings();
+            return <ApplicationSettings key={data.revision} data={data} />;
+        }
         case 'users':
             return <Users data={await getAdminUsers(view.query)} query={view.query} />;
         case 'clubs':

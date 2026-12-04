@@ -5,6 +5,7 @@ import type { PrismaClient } from '@pickflick/database';
 import { APIError, betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 
+import { readApplicationSettings } from '../../database/application-settings.js';
 import { createAppleClientSecret } from './apple-client-secret.js';
 import { authLogger } from './auth-logger.js';
 
@@ -121,6 +122,13 @@ export function createAuth(
             user: {
                 create: {
                     before: async (user) => {
+                        const { values } = await readApplicationSettings(prisma);
+                        if (!values.allowRegistrations || values.maintenanceMode) {
+                            throw APIError.from('FORBIDDEN', {
+                                code: 'REGISTRATION_CLOSED',
+                                message: 'New registrations are currently closed.',
+                            });
+                        }
                         if (!user.emailVerified) {
                             throw APIError.from('FORBIDDEN', {
                                 code: 'EMAIL_NOT_VERIFIED',
@@ -144,12 +152,19 @@ export function createAuth(
                     before: async (session) => {
                         const user = await prisma.user.findUnique({
                             where: { id: session.userId },
-                            select: { status: true },
+                            select: { status: true, appRole: true },
                         });
                         if (user?.status !== 'ACTIVE') {
                             throw APIError.from('FORBIDDEN', {
                                 code: 'ACCOUNT_INACTIVE',
                                 message: 'Unable to sign in.',
+                            });
+                        }
+                        const { values } = await readApplicationSettings(prisma);
+                        if (values.maintenanceMode && user.appRole !== 'APP_ADMIN') {
+                            throw APIError.from('FORBIDDEN', {
+                                code: 'MAINTENANCE_MODE',
+                                message: 'Sign-in is temporarily unavailable during maintenance.',
                             });
                         }
                     },

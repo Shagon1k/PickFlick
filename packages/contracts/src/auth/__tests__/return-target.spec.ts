@@ -5,6 +5,7 @@ describe('resolveAuthReturnTarget', () => {
         '/app',
         '/admin',
         '/admin?tab=users',
+        '/admin?tab=application',
         '/settings?tab=privacy&deletion=confirm',
         '/clubs/10000000-0000-4000-8000-000000000031/ratings',
         '/clubs/10000000-0000-4000-8000-000000000031/ratings?sort=title&page=2',

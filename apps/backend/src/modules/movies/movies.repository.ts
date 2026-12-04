@@ -43,6 +43,14 @@ export class MoviesRepository {
     private readonly logger = new Logger(MoviesRepository.name);
     constructor(private readonly prisma: PrismaService) {}
 
+    async getRefreshHours(): Promise<number> {
+        const settings = await this.prisma.applicationSettings.findUniqueOrThrow({
+            where: { id: 1 },
+            select: { catalogRefreshHours: true },
+        });
+        return settings.catalogRefreshHours;
+    }
+
     async findExternalIds(movieId: string): Promise<{ externalIds: TMovieExternalId[] } | null> {
         const movie = await this.prisma.movie.findUnique({
             where: { id: movieId },

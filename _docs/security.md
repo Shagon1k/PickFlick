@@ -84,7 +84,7 @@ A forged request from another site needs the session cookie, and several layers 
   lost-response retries. Suspension atomically revokes all AuthSessions; a database owner-status
   trigger serializes concurrent session writes. Reinstatement restores only sign-in eligibility.
   Audit rows contain UUID references and bounded outcomes, never copied profile data or tokens;
-  PostgreSQL rejects updates. Own archives omit peer UUIDs. Retention scheduling remains #78.
+  PostgreSQL rejects updates. Own archives omit peer UUIDs. Only AdminAuditEvent receipts follow the persisted 30/60/90-day policy and hourly cleanup.
 - Shared Session URLs require current Club Membership to disclose details. Joining additionally
   requires an active Club and an open Session; operator removal blocks self-join. Responses lock
   Club → Session, affect only the caller's participant row, and never create Membership. Pending
@@ -457,3 +457,16 @@ builds `links.imdb`, `links.kinopoisk` (a PoiskKino ID is the Kinopoisk film ID)
 responses expose no external identifiers. Wikipedia links explicitly search an encoded title on the
 fixed English Wikipedia origin; they do not assert a verified article correspondence. External detail
 links use `noopener noreferrer`. Third-party scripts and API connections remain disallowed.
+
+## Application operational controls
+
+App Admin settings commands require current ACTIVE/App Admin authority, a strict typed body,
+exact confirmation, expected revision and a UUID audit receipt. Before/after values and changes
+commit together; failed auditing rolls back the setting. Database triggers serialize account
+registration and new session inserts with maintenance changes. Existing sessions remain usable
+during maintenance; suspension still revokes them. Verified email remains mandatory at registration.
+
+Only AdminAuditEvent rows strictly older than the configured 30/60/90-day cutoff are purged,
+in bounded hourly batches. This ends their retry-receipt guarantee; no other history or audit
+policy changes. The worker stores a last-success timestamp and count, while failures remain
+visible through logs and a stale timestamp/backlog. Legal/privacy approval remains separate.

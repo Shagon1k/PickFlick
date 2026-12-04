@@ -9,7 +9,7 @@ Start here before non-trivial product, design, architecture, implementation, or 
 | [ROADMAP.md](../ROADMAP.md)                       | Scope, business rules, routes, phases and their evidence, and the Decision Log.        |
 | [DESIGN.md](../DESIGN.md)                         | Experience direction, screens and states, components, and design QA.                   |
 | [ARCHITECTURE.md](../ARCHITECTURE.md)             | Deployables, modules, data, interfaces, runtime, and delivery.                         |
-| [ADR registry](decisions/README.md)               | Rationale for significant technical choices (ADR-001–ADR-021).                         |
+| [ADR registry](decisions/README.md)               | Rationale for significant technical choices (ADR-001–ADR-022).                         |
 | [Develop locally](local-development.md)           | How-to: run the app, work with the database, run the checks, fix common problems.      |
 | [Add a feature end to end](adding-a-feature.md)   | How-to: schema, backend module, frontend call, form, and tests, using Contact.         |
 | [Authentication and sessions](authentication.md)  | Explanation: sign-in, sessions, the auth guard, and abuse limits.                      |
@@ -87,7 +87,7 @@ copy-to-implementation matrix, Settings archive controls and outstanding public-
 records the accepted Stripe Managed Payments adapter and provider-neutral data boundary.
 
 [Phase 21 App Admin operations](phase-21-admin.md) defines #75 overview authorization and metrics, #76 User search, audited status commands and
-revocation, #77 Club search, ownership transfer and no-history deletion, design comparison and the required exact-head hosted review.
+revocation, #77 Club search, ownership transfer and no-history deletion, #78 application settings and Admin audit retention, design comparison and the required exact-head hosted review.
 
 ## Historical audits
 

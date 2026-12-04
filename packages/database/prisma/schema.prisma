@@ -93,21 +93,42 @@ enum AdminAuditAction {
   USER_REINSTATED
   CLUB_TRANSFERRED
   CLUB_DELETED
+  SETTINGS_UPDATED
 }
 
 model AdminAuditEvent {
-  id              String           @id @db.Uuid
-  actorId         String           @db.Uuid
-  targetId        String           @db.Uuid
-  action          AdminAuditAction
-  changed         Boolean
-  revokedSessions Int
-  previousOwnerId String?          @db.Uuid
-  newOwnerId      String?          @db.Uuid
-  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  id               String           @id @db.Uuid
+  actorId          String           @db.Uuid
+  targetId         String           @db.Uuid
+  action           AdminAuditAction
+  changed          Boolean
+  revokedSessions  Int
+  previousOwnerId  String?          @db.Uuid
+  newOwnerId       String?          @db.Uuid
+  settingsBefore   Json?
+  settingsAfter    Json?
+  settingsRevision Int?
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
 
   @@index([targetId, createdAt])
   @@index([createdAt])
+}
+
+model ApplicationSettings {
+  id                  Int      @id @default(1)
+  revision            Int      @default(0)
+  allowRegistrations  Boolean  @default(true)
+  maintenanceMode     Boolean  @default(false)
+  freeMemberLimit     Int      @default(8)
+  catalogRefreshHours Int      @default(24)
+  auditRetentionDays  Int      @default(90)
+  updatedAt           DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+}
+
+model AdminAuditCleanup {
+  id              Int       @id @default(1)
+  lastCompletedAt DateTime? @db.Timestamptz(3)
+  deletedEvents   Int       @default(0)
 }
 
 model User {
@@ -341,6 +362,7 @@ model AuthRateLimit {
 }
 
 model Club {
+  freeMemberLimit             Int                      @default(8)
   lastActivityAt              DateTime                 @default(now()) @db.Timestamptz(3)
   inactivityDecisions         ClubInactivityDecision[]
   achievements                AchievementAward[]

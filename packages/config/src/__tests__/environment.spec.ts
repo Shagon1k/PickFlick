@@ -298,9 +298,9 @@ describe('parseRuntimeEnvironment', () => {
         expect(
             failuresOf({ ...local, CATALOG_ENABLED: 'true', CATALOG_PROVIDER: 'tmdb' }),
         ).toContain('TMDB_READ_TOKEN is required when TMDB is enabled');
-        expect(
-            failuresOf({ ...local, CATALOG_REFRESH_HOURS: '200', CATALOG_STALE_HOURS: '168' }),
-        ).toContain('CATALOG_STALE_HOURS must be at least CATALOG_REFRESH_HOURS');
+        expect(failuresOf({ ...local, CATALOG_STALE_HOURS: '24' }).join(' ')).toContain(
+            'CATALOG_STALE_HOURS',
+        );
         expect(failuresOf({ ...local, CATALOG_TIMEOUT_MS: '0' }).join(' ')).toContain(
             'CATALOG_TIMEOUT_MS',
         );
@@ -417,7 +417,6 @@ describe('parseDatabaseEnvironment', () => {
         expect(parseRuntimeEnvironment(local).catalog).toEqual({
             provider: 'poiskkino-thetvdb',
             locale: 'en-US',
-            refreshHours: 24,
             staleHours: 168,
         });
         expect(

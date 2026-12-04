@@ -4,11 +4,14 @@ import type {
     IAdminClubReceipt,
     IAdminClubs,
     IAdminOverview,
+    IAdminSettings,
+    IAdminSettingsReceipt,
     IAdminTransferTarget,
     IAdminUsers,
     IAdminUserStatusResult,
     TAdminClubOperation,
     TAdminClubsQuery,
+    TAdminSettingsCommand,
     TAdminUsersQuery,
     TAdminUserStatusRequest,
 } from '@pickflick/contracts';
@@ -16,6 +19,9 @@ import type {
 import { apiPath, requestApi } from '#lib/api.server';
 
 export const getAdminOverview = () => requestApi<IAdminOverview>('/admin/overview');
+export const getAdminSettings = () => requestApi<IAdminSettings>('/admin/settings');
+export const setAdminSettings = (body: TAdminSettingsCommand) =>
+    requestApi<IAdminSettingsReceipt>('/admin/settings', { method: 'PUT', json: body });
 
 export const getAdminUsers = (query: TAdminUsersQuery) =>
     requestApi<IAdminUsers>(
