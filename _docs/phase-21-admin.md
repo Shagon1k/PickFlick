@@ -525,3 +525,26 @@ values; the Free plan description refers to per-Club limits. Pro remains 16 memb
   are unchanged; dependency remediation is outside this review item.
 
 New-head CI and the exact-head hosted preview/owner acknowledgment remain unverified.
+
+### #78 CI repair attempt 1 — 2026-12-05
+
+Run `47535046250` fails Dependency security and Delivery gate on
+`GHSA-w3gc-668g-rf8f` in `cross-spawn@7.1.0`; every other job passes. The authorized source
+is PR #220 head `7162fa4253f1cb09a2b6022e0f4f34bca18a233f`.
+
+The lockfile alone moves `cross-spawn` to the published `7.1.1` patch within both consumers'
+existing `^7.0.6` ranges. Node requirements and dependencies are unchanged. No override,
+exception-policy change or application change is needed; see
+[Security](security.md#dependencies-and-supply-chain).
+
+Frozen installation passes under Node 24.15.0 and pnpm 11.25.0. Both ESLint and
+`foreground-child` resolve `7.1.1` and successfully spawn Node with literal arguments containing
+spaces, quotes and shell metacharacters. The production audit reports zero high/critical
+vulnerabilities. These checks run on Linux; the Windows-specific exploit is not reproduced locally.
+
+`pnpm verify` passes: production audit, lint, Knip, formatting, workspace/root type checks,
+all 794 unit tests and production builds. Integration and UI suites are not rerun locally for
+this dependency patch; their required CI coverage is unchanged.
+
+New-head CI and exact-head hosted preview/owner acknowledgment remain unverified. Project 3
+status remains Human Review.

@@ -258,6 +258,11 @@ identified Windows batch-file command injection in `cross-spawn@7.0.6`. The lock
 the published fix, `7.1.0`, within the existing `foreground-child` and ESLint dependency ranges.
 Its Node requirement and dependencies are unchanged. No override or audit exception is added.
 
+On 2026-12-05, [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
+reports a Windows command-detection bypass affecting `cross-spawn@7.1.0`. The lockfile resolves
+the published `7.1.1` patch within both consumers' existing `^7.0.6` ranges. Its Node requirement
+and dependencies are unchanged; no override or audit-policy change is needed.
+
 On 2026-10-06, the official GitHub advisories and npm registry confirmed patched releases for
 `source-map-js` (`GHSA-68fv-2mgg-jv7q`, 1.2.2), `proxy-addr` (`GHSA-jqcg-44mw-7w3h`, 2.0.8),
 and `sharp` (`GHSA-wq5f-xc86-pv6w`, 0.35.5). The lockfile resolves those versions within existing
