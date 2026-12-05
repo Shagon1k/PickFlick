@@ -12,6 +12,7 @@ import {
     findMembership,
     lockClub,
 } from '../clubs/access/club-access.js';
+import { getTierEntitlements } from '../clubs/access/club-tiers.js';
 import { Transactions } from '../notifications/transactions.js';
 import { BILLING_PROVIDER, BillingProviderError, type IBillingProvider } from './billing.types.js';
 import { buildCheckoutRequest } from './billing-checkout.js';
@@ -80,6 +81,7 @@ export class BillingService {
                     select: {
                         id: true,
                         name: true,
+                        freeMemberLimit: true,
                         _count: { select: { memberships: { where: { status: 'ACTIVE' } } } },
                     },
                 },
@@ -90,8 +92,9 @@ export class BillingService {
             where: { id: userId },
             select: { freeClubId: true, subscription: true },
         });
+        const plan = getSubscriptionPlan(user.subscription);
         return {
-            plan: getSubscriptionPlan(user.subscription),
+            plan,
             freeClubId: user.freeClubId,
             usage: {
                 administeredClubs: memberships.length,
@@ -99,6 +102,11 @@ export class BillingService {
                     id: club.id,
                     name: club.name,
                     members: club._count.memberships,
+                    memberLimit:
+                        plan === 'PRO'
+                            ? getTierEntitlements(plan).memberLimit
+                            : club.freeMemberLimit,
+                    freeMemberLimit: club.freeMemberLimit,
                 })),
             },
         };

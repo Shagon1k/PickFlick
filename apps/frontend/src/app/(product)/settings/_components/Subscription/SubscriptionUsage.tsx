@@ -23,7 +23,7 @@ export default function SubscriptionUsage({ summary }: { summary: IBillingSummar
                             variant="usage"
                             label={`Members in ${club.name}`}
                             value={club.members}
-                            max={limits.memberLimit}
+                            max={club.memberLimit}
                         />
                     </div>
                 ))}

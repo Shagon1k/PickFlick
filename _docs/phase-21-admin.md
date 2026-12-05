@@ -500,3 +500,28 @@ the clock advances. Production behavior, eligibility checks, assertions, timeout
 quality-gate coverage are unchanged. All three Rating journeys pass through the built frontend
 and real API against isolated PostgreSQL/Redis/MinIO. Final full-journey and new-head CI evidence
 belongs to [PR #220](https://github.com/Shagon1k/PickFlick/pull/220).
+
+### Review round 1 — saved Club limits
+
+The billing summary and provider-independent Free Club choice return each Club's saved Free
+limit and effective current limit. Usage and selected-Club downgrade guidance consume these
+values; the Free plan description refers to per-Club limits. Pro remains 16 members.
+
+- All 54 existing migrations apply to a fresh disposable `pickflick_test` database. All 32
+  focused Admin settings, Club tiers and billing API tests pass, including old/new Free limits
+  of 8/10 and Pro capacity of 16 with the saved limits retained. The test container is removed.
+- Full lint, Knip, formatting, workspace/root type checks, 794 unit tests and production builds
+  pass. An overlapping Prisma generation invalidated one earlier root type-check attempt;
+  the sequential repeat passes. The final browser test change also passes scoped lint/root types.
+- The complete shared UI run records 184 smoke passes and 130 unchanged visual passes
+  in the pinned Playwright image with two workers and no retries. Its only failures are the four
+  expected Subscription copy captures. Those four Free/choice baselines at 390/1440 were compared
+  with rendered `settings.html` and inspected, then regenerated; all six Subscription visual
+  checks pass on the repeat at zero pixel tolerance. Across these runs, all 134 visual checks pass.
+  The final four limit regressions also pass: Free capacities 10/6, Pro capacity 16, selected-Club
+  guidance and saved-choice reload, with axe/overflow checks at 390/1440.
+- `pnpm verify` stops at the production dependency audit: unaccepted high-severity
+  `GHSA-w3gc-668g-rf8f` in the existing `cross-spawn` dependency. The lockfile and dependencies
+  are unchanged; dependency remediation is outside this review item.
+
+New-head CI and the exact-head hosted preview/owner acknowledgment remain unverified.

@@ -656,7 +656,9 @@ the hosted portal; PickFlick does not send duplicate receipt emails.
 
 Issue #73 adds a “Your Club on Free” card after Usage when several active Clubs are administered.
 A shared Select and save action remain available on Free and Pro, with missing-choice, pending,
-offline, error and saved states. The copy explains eight-member capacity, preserved history and
+offline, error and saved states. Usage shows each Club's effective member capacity; Free Club
+guidance uses the selected Club's saved Free limit, including while on Pro. The Free plan copy
+refers to these per-Club limits. The copy explains preserved history and
 participation, and that archived Clubs stay archived. Hub/Manage Club show the restriction and
 link to Subscription for recovery. The choice loads from local account data and stays available
 alongside the Subscription unavailable message when provider refresh fails or billing is disabled.

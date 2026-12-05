@@ -31,7 +31,13 @@ export interface IBillingSummary extends IBillingOffer {
     freeClubId: string | null;
     usage: {
         administeredClubs: number;
-        clubs: { id: string; name: string; members: number }[];
+        clubs: {
+            id: string;
+            name: string;
+            members: number;
+            memberLimit: number;
+            freeMemberLimit: number;
+        }[];
     };
 }
 

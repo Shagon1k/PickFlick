@@ -1394,6 +1394,8 @@ new non-admin AuthSession inserts; existing session updates and App Admin sign-i
 available. Provider-verified email remains a fixed registration rule. New Club inserts snapshot
 the current Free limit; existing Clubs retain 8 after migration. Pro remains 16; downgrade,
 adminless recovery, invitation capacity and new-work access use the Club's saved Free limit.
+Billing summary and Free Club choice projections include each Club's saved `freeMemberLimit`
+and effective `memberLimit`; Subscription usage and downgrade guidance use those values.
 
 MoviesService reads persisted freshness on cache hits before deciding whether the requested
 search/detail needs a provider call. No queue, database sweep or additional provider probe is

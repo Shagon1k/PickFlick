@@ -157,9 +157,37 @@ describe('AdminSettingsService', () => {
         const created = await createClub();
         expect((await getClubEntitlements(api.prisma, existing.id)).memberLimit).toBe(8);
         expect((await getClubEntitlements(api.prisma, created.id)).memberLimit).toBe(10);
+        const freeUsage = {
+            clubs: expect.arrayContaining([
+                expect.objectContaining({ id: existing.id, freeMemberLimit: 8, memberLimit: 8 }),
+                expect.objectContaining({ id: created.id, freeMemberLimit: 10, memberLimit: 10 }),
+            ]),
+        };
+        for (const path of ['/billing', '/billing/free-club']) {
+            const response = await api.expectStatus(200, path, { userId });
+            expect(await response.json()).toMatchObject({ plan: 'FREE', usage: freeUsage });
+        }
         await api.prisma.subscription.create({
             data: { userId, status: 'ACTIVE', paidThrough: new Date(Date.now() + 86400000) },
         });
         expect((await getClubEntitlements(api.prisma, created.id)).memberLimit).toBe(16);
+        const response = await api.expectStatus(200, '/billing/free-club', { userId });
+        expect(await response.json()).toMatchObject({
+            plan: 'PRO',
+            usage: {
+                clubs: expect.arrayContaining([
+                    expect.objectContaining({
+                        id: existing.id,
+                        freeMemberLimit: 8,
+                        memberLimit: 16,
+                    }),
+                    expect.objectContaining({
+                        id: created.id,
+                        freeMemberLimit: 10,
+                        memberLimit: 16,
+                    }),
+                ]),
+            },
+        });
     });
 });
