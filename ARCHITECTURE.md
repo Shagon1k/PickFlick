@@ -162,6 +162,16 @@ the frontend proxy. Feature reads and mutations use server components/actions. A
 may POST to the current Club page even when it performs Movie search; the Next.js server then
 calls the backend Movie endpoint. [Add a feature end to end](_docs/adding-a-feature.md) walks through each layer.
 
+### Proposed PWA boundary
+
+[#79's accepted ADR-023](_docs/decisions/README.md#adr-023--use-a-native-service-worker-with-an-anonymous-offline-fallback)
+uses a native service worker for an anonymous static offline fallback only. Application HTML,
+RSC, API data, private media and mutations have no service-worker cache or replay path. The
+existing request-specific CSP and deployment identifier remain the application boundaries.
+Alex accepted this direction on 2026-12-06; PWA runtime remains Proposed and requires its own
+implementation authorization. See the
+[phase reference](_docs/phase-22-pwa.md) for alternatives, packaging gaps and verification gates.
+
 ## 3. Data
 
 | Store                 | Holds                                                                                  | State                                                                           |

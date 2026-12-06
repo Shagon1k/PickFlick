@@ -1630,6 +1630,13 @@ records. Club/Session/billing audit and legal/privacy sign-offs remain separate.
 
 **Goal:** An installable, online-first PickFlick with safe updates and explicit offline behavior.
 
+The [#79 discovery decision](_docs/phase-22-pwa.md) compares service-worker options and defines
+cache/update boundaries, the accepted browser/device matrix and the staged evidence plan.
+[ADR-023](_docs/decisions/README.md#adr-023--use-a-native-service-worker-with-an-anonymous-offline-fallback)
+was accepted by Alex on 2026-12-06, including the update limitation and staging actual device
+evidence to #80/#81. This records accepted direction, not runtime completion; the phase's delivery
+acceptance remains open.
+
 **Dependencies:** Phase 21 feature-complete UI; Phase 2 responsive shell; the chosen service worker
 and browser matrix.
 
