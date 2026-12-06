@@ -46,6 +46,7 @@ separately.
 
 | [ADR-021](#adr-021--use-stripe-managed-payments-through-a-billing-adapter) | Use Stripe Managed Payments through a billing adapter | Accepted — Alex approved the decision and staged verification in #70 | 2026-11-23 |
 | [ADR-022](#adr-022--refresh-catalog-data-on-demand) | Refresh catalog data on demand | Accepted — owner clarification in #78 | 2026-12-04 |
+| [ADR-023](#adr-023--use-a-native-service-worker-with-an-anonymous-offline-fallback) | Use a native service worker with an anonymous offline fallback | Accepted — Alex's explicit approval in #79 run conversation; runtime unimplemented | 2026-12-06 |
 
 Never reuse or renumber an ID. Never rewrite accepted history to hide a changed decision; append a
 superseding ADR and link both records.
@@ -1798,3 +1799,80 @@ measured user need, with an explicit eligible set and request budget. ADR-016 re
 proposal text; its leases, retries and claim tokens are not accepted implementation requirements.
 
 This decision does not approve provider commercial/media rights or legal/privacy sign-offs.
+
+## ADR-023 — Use a native service worker with an anonymous offline fallback
+
+- **Status:** Accepted by Alex in the #79 run conversation; runtime unimplemented
+- **Date:** 2026-12-06
+- **Owning issue:** [#79](https://github.com/Shagon1k/PickFlick/issues/79)
+- **Implementation owners:** [#80](https://github.com/Shagon1k/PickFlick/issues/80) and [#81](https://github.com/Shagon1k/PickFlick/issues/81), after their own authorization
+
+### Context
+
+Phase 22 requires online-first installation and safe updates. Offline writes, background-sync
+mutations and web push are out of scope. Authenticated Next.js App Router pages contain private
+state and request-specific CSP nonces. Reads include RSC requests and page-URL server-action POSTs;
+an API-path exclusion alone cannot protect them. The repository pins Next.js 16.4.5, has no PWA
+dependency and already derives its deployment identifier from `SOURCE_REVISION`.
+
+### Decision
+
+Use a native worker at stable `/sw.js`, scope `/`, with an explicit versioned cache containing
+only a self-contained, anonymous offline document. Intercept same-origin GET document navigations
+outside API and worker resources. Fetch the original request; use the fallback only on network
+rejection. Preserve HTTP responses and redirect/error semantics. Do not add a timeout fallback.
+
+Leave application bundles, RSC/prefetch, authenticated HTML/API/media, downloads, streams,
+cross-origin requests and all non-GET requests outside worker caching. No User data, persistent
+draft, background sync or failed mutation enters a queue. Retain existing server authorization,
+HTTP no-store policy and offline action feedback. Explicitly exclude experimental Next.js
+`useOffline` automatic Server Action retries.
+
+Use native waiting activation without automatic `skipWaiting`, `clients.claim` or reload. Tell
+Users to finish work, close all app tabs/windows and reopen when a worker update is waiting.
+Retain Next.js deployment identifiers; the worker does not make old Server Actions compatible
+with new servers or guarantee draft survival across framework-triggered navigation.
+
+Preserve ADR-015's page nonce policy. Give the worker and static fallback separate appropriate
+headers, explicitly permit same-origin workers through `worker-src 'self'`, exclude the reserved
+static paths from page nonce handling, and package public files into
+the standalone frontend image. Version and remove only PickFlick-owned fallback caches. Rehearse
+repair through the same worker URL before enabling it; no deployment is authorized here.
+
+Use the [accepted maintained browser/device matrix](../phase-22-pwa.md#browser-and-device-matrix).
+Browser use and installed use are separate guarantees;
+no universal installation prompt or shared browser/installed-app session is promised.
+
+### Alternatives and consequences
+
+- Native worker: lowest integration cost for one offline document; PickFlick owns lifecycle and
+  cache tests. It provides no offline product browsing or persisted drafts.
+- Serwist: documented webpack and Turbopack integrations and generated precaching. A viable
+  alternative if offline scope expands, but its integration and example runtime/activation
+  policy require more review than this use case needs.
+- Workbox `injectManifest`: supports a custom worker and generated asset list through Node tooling.
+  It adds build/dependency maintenance without a required application precache set today.
+- Install metadata without a worker: fewer mechanisms, but does not provide the accepted explicit
+  offline navigation fallback. Installation support alone is not offline product behavior.
+- Broad read-only caching: being read-only does not make a response public. Avoiding private
+  caches removes per-account worker-cache invalidation and stale authorization complexity.
+
+Browser storage may be denied or evicted; a first offline visit cannot promise a cached fallback.
+Normal HTTP caching, in-memory state, sign-out and Back/restore still require privacy tests.
+Waiting activation deliberately trades immediate worker adoption for leaving open work alone.
+Server deployment skew remains a separate tested recovery boundary; no automatic mutation replay
+or cross-tab activation coordinator is introduced.
+
+### Evidence and acceptance
+
+The [phase reference](../phase-22-pwa.md#options-and-official-source-evidence) contains the
+official-source comparison, inspected repository constraints, request policy, operations plan,
+device matrix and implementation verification. This is a source-backed decision, not a tested
+runtime compatibility claim. No new dependency, environment variable, migration or runtime code
+is introduced by this documentation change.
+
+On 2026-12-06 Alex explicitly accepted the proposal in the #79 discovery run: “Утверждаю предложение”.
+That approval covers the strategy, matrix, update limitation and staging of actual
+install/update/device evidence to #80/#81. This records acceptance of the discovery decision;
+runtime verification and Phase 22 delivery acceptance remain open. #80/#81 require their own
+run authorization.
