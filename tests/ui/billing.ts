@@ -34,9 +34,13 @@ function summary(token: string): IBillingSummary {
     let status: IBillingSummary['status'] = hasSubscription ? 'ACTIVE' : null;
     if (token.includes('overdue')) status = 'PAYMENT_OVERDUE';
     if (token.includes('pending')) status = 'PENDING';
+    const plan = hasSubscription && status !== 'PENDING' ? 'PRO' : 'FREE';
+    const usage = token.includes('custom-limits')
+        ? { members: 9, freeMemberLimit: 10, otherFreeMemberLimit: 6 }
+        : { members: 5, freeMemberLimit: 8, otherFreeMemberLimit: 8 };
     return {
         isEnabled: !token.includes('disabled'),
-        plan: hasSubscription && status !== 'PENDING' ? 'PRO' : 'FREE',
+        plan,
         status,
         periodStart: hasSubscription ? '2026-11-25T12:00:00.000Z' : null,
         periodEnd: hasSubscription ? '2026-12-25T12:00:00.000Z' : null,
@@ -51,7 +55,9 @@ function summary(token: string): IBillingSummary {
                 {
                     id: '10000000-0000-4000-8000-000000000031',
                     name: 'Friday Night Film Club',
-                    members: 5,
+                    members: usage.members,
+                    memberLimit: plan === 'PRO' ? 16 : usage.freeMemberLimit,
+                    freeMemberLimit: usage.freeMemberLimit,
                 },
                 ...(token.includes('choice')
                     ? [
@@ -59,6 +65,8 @@ function summary(token: string): IBillingSummary {
                               id: '10000000-0000-4000-8000-000000000032',
                               name: 'Sunday Cinema',
                               members: 9,
+                              memberLimit: plan === 'PRO' ? 16 : usage.otherFreeMemberLimit,
+                              freeMemberLimit: usage.otherFreeMemberLimit,
                           },
                       ]
                     : []),

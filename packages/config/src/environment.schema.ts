@@ -128,8 +128,7 @@ const rawRuntimeEnvironmentSchema = z.object({
     POISKKINO_API_KEY: movieCredential,
     THETVDB_READ_TOKEN: movieCredential,
     TMDB_READ_TOKEN: movieCredential,
-    CATALOG_REFRESH_HOURS: z.coerce.number().int().min(1).max(720).default(24),
-    CATALOG_STALE_HOURS: z.coerce.number().int().min(1).max(2160).default(168),
+    CATALOG_STALE_HOURS: z.coerce.number().int().min(48).max(2160).default(168),
     APPLE_SIGN_IN_ENABLED: optionalFlag,
     APPLE_CLIENT_ID: z.string().trim().optional(),
     APPLE_KEY_ID: z.string().trim().optional(),
@@ -157,11 +156,6 @@ const RUNTIME_ENVIRONMENT_RULES: {
         message: 'is required when TMDB is enabled',
         broken: (env) =>
             env.CATALOG_ENABLED && env.CATALOG_PROVIDER === 'tmdb' && !env.TMDB_READ_TOKEN,
-    },
-    {
-        variable: 'CATALOG_STALE_HOURS',
-        message: 'must be at least CATALOG_REFRESH_HOURS',
-        broken: (env) => env.CATALOG_STALE_HOURS < env.CATALOG_REFRESH_HOURS,
     },
     {
         variable: 'POISKKINO_API_KEY',
@@ -245,7 +239,6 @@ export const runtimeEnvironmentSchema = rawRuntimeEnvironmentSchema
         catalog: {
             provider: env.CATALOG_PROVIDER,
             locale: env.CATALOG_LOCALE,
-            refreshHours: env.CATALOG_REFRESH_HOURS,
             staleHours: env.CATALOG_STALE_HOURS,
         },
         poiskkino: {

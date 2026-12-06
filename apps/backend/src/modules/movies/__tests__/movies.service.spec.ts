@@ -24,6 +24,7 @@ describe('MoviesService', () => {
         fetchDetails: vi.fn<() => Promise<TProviderRecord>>(),
     };
     const repository = {
+        getRefreshHours: vi.fn<MoviesRepository['getRefreshHours']>(),
         findCachedSearch: vi.fn<MoviesRepository['findCachedSearch']>(),
         findCachedDetails: vi.fn<MoviesRepository['findCachedDetails']>(),
         saveSearch: vi.fn<MoviesRepository['saveSearch']>(),
@@ -34,7 +35,7 @@ describe('MoviesService', () => {
     };
     const database = { movie: { findMany: vi.fn() } };
     const environment = {
-        catalog: { provider: 'tmdb', locale: 'en-US', refreshHours: 24, staleHours: 168 },
+        catalog: { provider: 'tmdb', locale: 'en-US', staleHours: 168 },
     };
     let service: MoviesService;
     const now = new Date('2026-10-09T12:00:00Z');
@@ -44,6 +45,7 @@ describe('MoviesService', () => {
 
     beforeEach(async () => {
         vi.resetAllMocks();
+        repository.getRefreshHours.mockResolvedValue(24);
         environment.catalog.provider = 'tmdb';
         vi.useFakeTimers();
         vi.setSystemTime(now);
@@ -73,6 +75,20 @@ describe('MoviesService', () => {
     });
 
     afterEach(() => vi.useRealTimers());
+
+    it('should apply saved freshness on the next search without scheduling background requests', async () => {
+        repository.findCachedSearch.mockResolvedValue({
+            data: emptySearch,
+            fetchedAt: new Date(now.getTime() - 18 * 3600000),
+        });
+        repository.getRefreshHours.mockResolvedValue(24);
+        expect((await service.search(search)).state).toBe('fresh');
+        expect(provider.search).not.toHaveBeenCalled();
+        repository.getRefreshHours.mockResolvedValue(12);
+        provider.search.mockResolvedValue(emptySearch);
+        expect((await service.search(search)).state).toBe('fresh');
+        expect(provider.search).toHaveBeenCalledOnce();
+    });
 
     it('should resolve a poster from caches without calling catalog providers', async () => {
         repository.findCachedPoster.mockResolvedValue('https://image.tmdb.org/poster.jpg');

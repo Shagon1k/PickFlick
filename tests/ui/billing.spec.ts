@@ -7,6 +7,53 @@ import { settle } from './settle';
 import { screenshotViewports } from './viewports';
 
 for (const viewport of screenshotViewports) {
+    for (const plan of ['free', 'pro']) {
+        test(
+            `Saved Club member limits on ${plan} at ${viewport.name}`,
+            { tag: '@smoke' },
+            async ({ page, context }) => {
+                await page.setViewportSize(viewport);
+                await signInMock(
+                    context,
+                    `valid-billing-${plan}-choice-custom-limits-${viewport.name}`,
+                );
+                await page.goto('/settings?tab=subscription', { waitUntil: 'load' });
+                const usage = page.getByRole('region', { name: 'Usage', exact: true });
+                await expect(
+                    usage.getByRole('progressbar', { name: 'Members in Friday Night Film Club' }),
+                ).toHaveAttribute('max', plan === 'pro' ? '16' : '10');
+                await expect(
+                    usage.getByRole('progressbar', { name: 'Members in Sunday Cinema' }),
+                ).toHaveAttribute('max', plan === 'pro' ? '16' : '6');
+                const current = page.getByRole('region', { name: 'Current plan', exact: true });
+                await expect(current).toContainText(
+                    plan === 'pro'
+                        ? 'up to 16 members per Club'
+                        : 'member limits saved per Club (see Usage)',
+                );
+                const choice = page.getByRole('region', { name: 'Your Club on Free' });
+                await choice.getByRole('combobox', { name: 'Club to use on Free' }).click();
+                await page.getByRole('option', { name: 'Friday Night Film Club' }).click();
+                await expect(choice).toContainText('Friday Night Film Club allows 10 members.');
+                await expect(choice).toContainText('above 10, remove members');
+                await choice.getByRole('button', { name: 'Save Club choice' }).click();
+                await expect(choice.getByRole('status')).toHaveText(
+                    'Saved Club: Friday Night Film Club.',
+                );
+                await page.reload();
+                await expect(choice).toContainText('Friday Night Film Club allows 10 members.');
+                await choice.getByRole('combobox', { name: 'Club to use on Free' }).click();
+                await page.getByRole('option', { name: 'Sunday Cinema' }).click();
+                await expect(choice).toContainText('Sunday Cinema allows 6 members.');
+                await expect(choice).toContainText('above 6, remove members');
+                await expect(choice).not.toContainText('eight');
+                await settle(page);
+                await expectNoPageOverflow(page);
+                expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            },
+        );
+    }
+
     test(`Free Club choice at ${viewport.name}`, { tag: '@smoke' }, async ({ page, context }) => {
         await page.setViewportSize(viewport);
         await signInMock(context, `valid-billing-free-choice-${viewport.name}`);

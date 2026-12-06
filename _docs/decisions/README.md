@@ -35,7 +35,7 @@ separately.
 | [ADR-013](#adr-013--keep-the-ui-kit-in-the-web-app-on-unstyled-mantine)             | Keep the UI kit in the web app on unstyled Mantine             | Accepted                                                                              | 2026-09-26 |
 | [ADR-014](#adr-014--run-two-entrypoints-until-the-first-background-job)             | Run two entrypoints until the first background job             | Accepted                                                                              | 2026-09-26 |
 | [ADR-015](#adr-015--send-a-nonce-based-csp-and-security-headers-from-each-runtime)  | Send a nonce-based CSP and security headers from each runtime  | Accepted                                                                              | 2026-09-26 |
-| [ADR-016](#adr-016--use-a-postgresql-queue-for-movie-refresh)                       | Use a PostgreSQL queue for Movie refresh                       | Proposed — developer queue checkpoint pending                                         | 2026-10-09 |
+| [ADR-016](#adr-016--use-a-postgresql-queue-for-movie-refresh)                       | Use a PostgreSQL queue for Movie refresh                       | Superseded by ADR-022 — on-demand freshness                                           | 2026-10-09 |
 
 | [ADR-017](#adr-017--keep-movie-identity-independent-of-catalog-sources) | Keep Movie identity independent of catalog sources | Accepted — developer request in PR #160; amended in #172 | 2026-10-09 |
 | [ADR-018](#adr-018--persist-nomination-deadline-jobs-in-postgresql) | Persist Nomination deadline jobs in PostgreSQL | Accepted — implemented for #43 on 2026-10-13; amended in #172 | 2026-10-12 |
@@ -45,6 +45,7 @@ separately.
 | [ADR-020](#adr-020--dispatch-notification-email-from-postgresql) | Dispatch notification email from PostgreSQL | Accepted — owner decisions in #62 | 2026-10-28 |
 
 | [ADR-021](#adr-021--use-stripe-managed-payments-through-a-billing-adapter) | Use Stripe Managed Payments through a billing adapter | Accepted — Alex approved the decision and staged verification in #70 | 2026-11-23 |
+| [ADR-022](#adr-022--refresh-catalog-data-on-demand) | Refresh catalog data on demand | Accepted — owner clarification in #78 | 2026-12-04 |
 
 Never reuse or renumber an ID. Never rewrite accepted history to hide a changed decision; append a
 superseding ADR and link both records.
@@ -1180,7 +1181,7 @@ proxied responses.
 
 ## ADR-016 — Use a PostgreSQL queue for Movie refresh
 
-- **Status:** Proposed; developer approval required before queue implementation
+- **Status:** Superseded by ADR-022 on 2026-12-04; the queue proposal was never accepted
 - **Date:** 2026-10-09
 - **Owning issue:** [#36](https://github.com/Shagon1k/PickFlick/issues/36)
 - **Decision context:** first background job under ADR-014
@@ -1765,3 +1766,35 @@ These are owner-approved changes to #70 acceptance, not claims that the deferred
 The #70 decision checkpoint is accepted. Dependent delivery still requires its own owner-started
 run, and this acceptance does not authorize production or secret access. Billing runtime remains
 unimplemented; the environment reference distinguishes the accepted inventory from active variables.
+
+## ADR-022 — Refresh catalog data on demand
+
+- **Status:** Accepted by the owner during #78 product clarification; implemented in #78
+- **Date:** 2026-12-04
+- **Owning issue:** [#78](https://github.com/Shagon1k/PickFlick/issues/78)
+- **Supersedes:** Unaccepted ADR-016 proposal and the environment freshness control described in ADR-017
+
+### Context
+
+Search and related-title ingestion can accumulate many Movie records that no one opens again.
+Refreshing every saved Movie creates provider traffic without a demonstrated user need. The
+owner rejected background catalog enumeration and approved retaining request-driven refresh.
+
+### Decision
+
+Persist a single App Admin cache freshness choice: 12, 24 or 48 hours, initially 24. Search and
+detail requests serve younger caches, otherwise fetch through the existing configured provider.
+Expiry alone performs no work. Lists continue to use stored summaries/metadata without provider
+calls. Bounded opt-in stale fallback remains unchanged. PoiskKino + TheTVDB is the default and
+TMDB remains selectable; the setting is provider-neutral. `CATALOG_REFRESH_HOURS` is retired
+in favor of the database value. `CATALOG_STALE_HOURS` must cover the longest freshness choice.
+
+### Consequences and alternatives
+
+No Movie job table, queue, refresh worker, provider-wide crawl or scan of all saved Movies is
+required for MVP. Operational indicators report saved observations and configuration without
+probing providers or claiming liveness. A targeted prefetch could be reconsidered only for a
+measured user need, with an explicit eligible set and request budget. ADR-016 remains historical
+proposal text; its leases, retries and claim tokens are not accepted implementation requirements.
+
+This decision does not approve provider commercial/media rights or legal/privacy sign-offs.

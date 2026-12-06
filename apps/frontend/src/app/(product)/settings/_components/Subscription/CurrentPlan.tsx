@@ -59,8 +59,10 @@ export default function CurrentPlan({
                     <p>
                         {summary.plan === 'PRO' ? '€5/month plus applicable tax' : '€0/month'} —{' '}
                         {limits.adminClubLimit} administered{' '}
-                        {limits.adminClubLimit === 1 ? 'Club' : 'Clubs'}, up to {limits.memberLimit}{' '}
-                        members per Club
+                        {limits.adminClubLimit === 1 ? 'Club' : 'Clubs'},{' '}
+                        {summary.plan === 'PRO'
+                            ? `up to ${limits.memberLimit} members per Club`
+                            : 'member limits saved per Club (see Usage)'}
                     </p>
                     {summary.periodEnd ? (
                         <p>

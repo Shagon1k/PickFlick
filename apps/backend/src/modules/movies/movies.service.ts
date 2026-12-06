@@ -86,7 +86,8 @@ export class MoviesService {
     ): Promise<TMovieResult<TMovieSearchResults>> {
         const key = buildSearchCacheKey(this.environment.catalog.provider, input);
         const cached = await this.repository.findCachedSearch(key);
-        if (cached && this.isFresh(cached)) return toCachedResult(cached);
+        if (cached && this.isYoungerThan(cached, await this.repository.getRefreshHours()))
+            return toCachedResult(cached);
         const fetchedAt = new Date();
         try {
             const data = await this.repository.saveSearch(
@@ -139,7 +140,8 @@ export class MoviesService {
         const locale = this.environment.catalog.locale;
         const key = buildConfiguredDetailsKey(this.environment.catalog);
         const cached = await this.repository.findCachedDetails(movieId, key);
-        if (cached && this.isFresh(cached)) return toCachedResult(cached);
+        if (cached && this.isYoungerThan(cached, await this.repository.getRefreshHours()))
+            return toCachedResult(cached);
         const lookup = await this.repository.findExternalIds(movieId);
         if (!lookup) return { state: 'unavailable', reason: 'NOT_FOUND' };
         const fetchedAt = new Date();
@@ -176,10 +178,6 @@ export class MoviesService {
                 retryAt,
             };
         return { state: 'unavailable', reason: error.reason, retryAt };
-    }
-
-    private isFresh(cached: { fetchedAt: Date }): boolean {
-        return this.isYoungerThan(cached, this.environment.catalog.refreshHours);
     }
 
     /** A timestamp in the future is never trusted as fresh or stale-safe. */

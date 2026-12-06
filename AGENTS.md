@@ -19,7 +19,7 @@ Before finishing, remove unnecessary indirection, redundant checks, and speculat
 These guidelines do not override repository-specific approval requirements, architecture constraints, or verification gates.
 
 > Operating instructions for agents in this repository. Phase status, acceptance and evidence live
-> in [ROADMAP.md](ROADMAP.md#11-progress); scheduled Movie refresh still needs ADR-016 approval.
+> in [ROADMAP.md](ROADMAP.md#11-progress); on-demand Movie cache freshness follows ADR-022.
 
 ## Core contract
 

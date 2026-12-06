@@ -4,6 +4,7 @@ export * from './account/data-export.schema.js';
 export * from './achievements/achievement.schema.js';
 export * from './admin/admin.types.js';
 export * from './admin/admin-clubs.schema.js';
+export * from './admin/admin-settings.schema.js';
 export * from './admin/admin-users.schema.js';
 export * from './auth/return-target.js';
 export * from './billing/billing.schema.js';

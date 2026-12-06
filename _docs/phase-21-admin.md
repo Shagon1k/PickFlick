@@ -1,8 +1,9 @@
 # Phase 21: App Admin operations
 
 This implementation note covers [#75](https://github.com/Shagon1k/PickFlick/issues/75),
-[#76](https://github.com/Shagon1k/PickFlick/issues/76), and
-[#77](https://github.com/Shagon1k/PickFlick/issues/77).
+[#76](https://github.com/Shagon1k/PickFlick/issues/76),
+[#77](https://github.com/Shagon1k/PickFlick/issues/77), and
+[#78](https://github.com/Shagon1k/PickFlick/issues/78).
 Project 3 owns task status. Roadmap Phase 21 owns acceptance; this document does not accept the
 phase or the required owner visual review.
 
@@ -409,3 +410,141 @@ network. `pnpm verify` passes the production audit, ESLint/Stylelint, Knip, form
 791 unit tests and production builds. The disposable database container and its volume are removed;
 existing services are preserved. New-head CI and exact-head hosted owner visual acknowledgment
 remain required.
+
+## Application settings and Admin audit retention — #78
+
+The successor run preserves the owner's earlier decisions: on-demand catalog freshness with
+no Movie queue (ADR-022), maintenance for new non-admin sign-in only, fixed provider-verified
+email at registration, new-Club Free limit initially 8, and AdminAuditEvent retention choices
+30/60/90 days with default 90. No public-copy, provider licensing or privacy sign-off is implied.
+
+### Interfaces and operational behavior
+
+`GET/PUT /admin/settings` require ACTIVE/App Admin and private/no-store caching. Strict commands
+validate the whole settings value, UUID request ID, expected revision and exact `SAVE SETTINGS`.
+An actor share-lock and singleton settings update-lock protect authorization and before/after
+receipts in one transaction. Duplicate commands replay their immutable receipt; other payloads
+with the same UUID and stale revisions conflict. Accepted no-ops also advance the revision.
+
+Migration `20261204000000_application_settings` seeds singleton settings and cleanup status,
+extends AdminAuditEvent with settings snapshots/revision, and saves each Club's Free limit.
+Existing Clubs retain 8. New Clubs, including those initially Pro, snapshot the current default;
+Pro keeps its existing 16 seats, and future Free access uses that Club's stored value. Auth hooks
+and insert triggers apply the persisted registration/maintenance values, including callbacks in
+flight. Existing AuthSession updates remain available during maintenance; suspension still blocks
+all session writes. Catalog search/details read saved freshness only on request, without a crawl.
+
+The existing deadline worker removes at most 1,000 expired AdminAuditEvents per hourly sweep.
+Settings share-lock plus cleanup update-lock serialize parallel workers and settings changes.
+Only records strictly older than the saved retention cutoff qualify. Deletion and last-success
+timestamp/count commit together; failures reach the worker logger and leave success stale.
+Remaining eligible count exposes backlog. Increasing retention cannot restore removed receipts;
+Club/Session/billing audit and account/backup retention remain separate. No cleanup is run against
+UAT or production by this task.
+
+Operational indicators are an explicit repeatable-read snapshot: catalog source/enablement,
+latest cache write across sources, due Nomination deadlines in active live Clubs, pending/failed
+email deliveries, pending billing receipts, and cleanup success/backlog. No provider probe or
+identity is returned, and these fields do not assert provider availability or worker liveness.
+`CATALOG_REFRESH_HOURS` is retired from runtime configuration and Compose; the database owns
+12/24/48-hour freshness. `CATALOG_STALE_HOURS` remains a deployment bound, now at least 48.
+
+### Design and acceptance
+
+Sources: `design/prototypes/admin-panel.html` Application settings, its exact design contract,
+`responsive-baselines.html`, and current DESIGN.md. Two bordered sections retain heading/row
+hierarchy, right-hand controls, a restrained save bar, desktop sidebar and mobile film-strip
+navigation. Owner decisions replace the prototype's verified-email toggle, TMDB schedule and
+month-based audit fixture text. Shared controls and typed confirmation provide keyboard/focus
+behavior. Operational observations follow as a separate section.
+
+Verified locally under Node 24.15.0 and pnpm 11.25.0:
+
+- All 54 migrations apply to a new isolated PostgreSQL `pickflick_test` database. The complete
+  seeded integration suite passes 457 tests in 52 files with private synthetic MinIO storage.
+  This covers settings persistence/authorization/strict input, stale/concurrent changes, immutable
+  before/after receipts, lost-response replay, audit-failure rollback, new-Club/Pro limits, auth hooks
+  and database insert enforcement, and retention cutoff/concurrent sweeps with other history intact.
+- Production audit, full ESLint/Stylelint, Knip and formatting checks pass. Workspace and root test
+  types pass. The full unit suite passes 794 tests in 81 files and production builds pass.
+  Exact-head CI is recorded in the PR acceptance evidence.
+- The 60 auth-return allowlist checks include the exact Application settings return target. No
+  arbitrary Admin query or authority selector is accepted. OAuth error copy also handles the
+  callback's uppercase operational codes without rendering provider error bodies.
+- New settings and confirmation captures at 390/1440 and the changed desktop Overview/Users/Clubs
+  captures were inspected against rendered references. The comparison fixed clipped Select values,
+  removed reserved empty help space and restored the compact section rhythm. Existing desktop
+  changes add only the Application settings navigation entry. Shared current chrome/footer and
+  the explicit operational snapshot remain intentional differences from the older prototype.
+- The eight Admin visual checks pass in the digest-pinned Linux Playwright image. Axe and page
+  overflow pass at 390/768/1024/1440. The complete local smoke selection passes all 180 tests
+  and the full visual selection passes all 134 tests at zero pixel tolerance. The earlier
+  overlapping-run artifact `ENOENT` failures are excluded from passing evidence.
+- Compose rendering/topology checks pass. No dependency or new environment variable is added.
+  No deployment, production mutation or broad audit/history purge is performed by this run.
+  The exact pushed SHA must be hosted on preview and acknowledged by the owner before #78 is
+  accepted. Implementation approval does not accept that checkpoint or any legal/privacy gate.
+
+### CI repair — Rating fixture chronology
+
+Run `47292297309` on source `6ac6619257d5ac0a36edb3f884a7f41e4bcd0490` passes static,
+security, images, database integration, worker/E2E smoke and both full UI selections, but two
+Rating journeys time out waiting for absent score controls. The trace confirms the pending radio
+click; the failure screenshot shows Rating without a submission form. Their fixed screening date,
+1 December 2026, has aged before Memberships created during the 4 December run. The existing
+`predatesMembership` rule correctly excludes those participants; cleanup's context error masks
+the original 120-second timeout.
+
+The fixture now schedules its screening one day after setup, preserving the required order as
+the clock advances. Production behavior, eligibility checks, assertions, timeouts, retries and
+quality-gate coverage are unchanged. All three Rating journeys pass through the built frontend
+and real API against isolated PostgreSQL/Redis/MinIO. Final full-journey and new-head CI evidence
+belongs to [PR #220](https://github.com/Shagon1k/PickFlick/pull/220).
+
+### Review round 1 — saved Club limits
+
+The billing summary and provider-independent Free Club choice return each Club's saved Free
+limit and effective current limit. Usage and selected-Club downgrade guidance consume these
+values; the Free plan description refers to per-Club limits. Pro remains 16 members.
+
+- All 54 existing migrations apply to a fresh disposable `pickflick_test` database. All 32
+  focused Admin settings, Club tiers and billing API tests pass, including old/new Free limits
+  of 8/10 and Pro capacity of 16 with the saved limits retained. The test container is removed.
+- Full lint, Knip, formatting, workspace/root type checks, 794 unit tests and production builds
+  pass. An overlapping Prisma generation invalidated one earlier root type-check attempt;
+  the sequential repeat passes. The final browser test change also passes scoped lint/root types.
+- The complete shared UI run records 184 smoke passes and 130 unchanged visual passes
+  in the pinned Playwright image with two workers and no retries. Its only failures are the four
+  expected Subscription copy captures. Those four Free/choice baselines at 390/1440 were compared
+  with rendered `settings.html` and inspected, then regenerated; all six Subscription visual
+  checks pass on the repeat at zero pixel tolerance. Across these runs, all 134 visual checks pass.
+  The final four limit regressions also pass: Free capacities 10/6, Pro capacity 16, selected-Club
+  guidance and saved-choice reload, with axe/overflow checks at 390/1440.
+- `pnpm verify` stops at the production dependency audit: unaccepted high-severity
+  `GHSA-w3gc-668g-rf8f` in the existing `cross-spawn` dependency. The lockfile and dependencies
+  are unchanged; dependency remediation is outside this review item.
+
+New-head CI and the exact-head hosted preview/owner acknowledgment remain unverified.
+
+### #78 CI repair attempt 1 — 2026-12-05
+
+Run `47535046250` fails Dependency security and Delivery gate on
+`GHSA-w3gc-668g-rf8f` in `cross-spawn@7.1.0`; every other job passes. The authorized source
+is PR #220 head `7162fa4253f1cb09a2b6022e0f4f34bca18a233f`.
+
+The lockfile alone moves `cross-spawn` to the published `7.1.1` patch within both consumers'
+existing `^7.0.6` ranges. Node requirements and dependencies are unchanged. No override,
+exception-policy change or application change is needed; see
+[Security](security.md#dependencies-and-supply-chain).
+
+Frozen installation passes under Node 24.15.0 and pnpm 11.25.0. Both ESLint and
+`foreground-child` resolve `7.1.1` and successfully spawn Node with literal arguments containing
+spaces, quotes and shell metacharacters. The production audit reports zero high/critical
+vulnerabilities. These checks run on Linux; the Windows-specific exploit is not reproduced locally.
+
+`pnpm verify` passes: production audit, lint, Knip, formatting, workspace/root type checks,
+all 794 unit tests and production builds. Integration and UI suites are not rerun locally for
+this dependency patch; their required CI coverage is unchanged.
+
+New-head CI and exact-head hosted preview/owner acknowledgment remain unverified. Project 3
+status remains Human Review.

@@ -469,7 +469,7 @@ Support/descriptor configuration, live activation and eligibility remain #94 gat
   caches without changing Movie UUIDs. `Movie.title`/`releaseYear` hold nomination summaries.
   — Active internal service
 - **Provider fallback:** callers receive `fresh`, `partial`, `stale` or `unavailable`. Cached data
-  younger than `CATALOG_REFRESH_HOURS` is served as is, including `partial` details. Source
+  younger than the persisted `ApplicationSettings.catalogRefreshHours` is served as is, including `partial` details. Source
   failures stay in provenance; a single-source NOT_FOUND preserves Movie identity and other-source
   data. Stale fallback requires opt-in, a cache younger than `CATALOG_STALE_HOURS` and a transient
   error; invalid payloads, authentication, disabled configuration and NOT_FOUND never reuse it.
@@ -517,8 +517,8 @@ Support/descriptor configuration, live activation and eligibility remain #94 gat
   Posters load from the authenticated stored-image endpoint without Next.js image optimization;
   trailers play in place (see above). No background refresh, migration or new configuration is
   added.
-  Live source completeness is not guaranteed. Scheduled Movie refresh remains unimplemented
-  pending ADR-016 approval; it is separate from the active Nomination deadline worker.
+  Live source completeness is not guaranteed. ADR-022 replaces scheduled Movie refresh with
+  persisted on-demand cache freshness; the Nomination worker makes no catalog requests.
 - **Authentication:** Better Auth in the backend; identities keyed by provider subject; implicit
   linking disabled and explicit linking deferred; opaque database sessions (seven days, refreshed
   daily) in a host-only `__Host-` cookie; provider tokens never stored; suspension revokes every
@@ -640,7 +640,7 @@ flowchart LR
 | 012 | Shared zod schemas at every boundary.                                   |
 | 013 | UI kit in the frontend on unstyled Mantine.                             |
 | 014 | Two entrypoints until the first background job.                         |
-| 016 | Proposed scheduled Movie refresh; developer approval still required.    |
+| 016 | Unaccepted queue proposal superseded by ADR-022 on-demand refresh.      |
 | 017 | Source-independent Movie UUIDs and the simplified merged catalog cache. |
 | 018 | Session-row deadlines and the Nomination polling worker.                |
 
@@ -1376,3 +1376,42 @@ Both Admin APIs use private/no-store responses. `/admin?tab=users` reuses the pr
 shared controls with server filtering/paging and typed confirmations for both status directions.
 No new dependency, environment setting, worker, provider call or Club/billing mutation is added.
 See [Phase 21 interfaces and verification](_docs/phase-21-admin.md#user-suspension-and-reinstatement--76).
+
+### Application settings and Admin audit retention
+
+`GET/PUT /admin/settings` use private/no-store responses and recheck ACTIVE/App Admin in
+the database. A singleton ApplicationSettings row holds registration, maintenance, new-Club
+Free member limit, catalog freshness and Admin-audit retention. The strict shared command
+contains an expected revision, UUID request ID, exact `SAVE SETTINGS` confirmation and values.
+Actor share-lock then singleton update-lock serialize authority, optimistic revision, mutation
+and immutable before/after AdminAuditEvent receipt. Same-command retries return the original
+receipt even after later edits; mismatched UUID reuse and stale revisions conflict. The revision
+advances for every accepted command, including a no-op. Retention bounds receipt replay.
+
+Auth hooks give safe denials; database triggers serialize in-flight account/session inserts
+with setting changes. Registration closure blocks new accounts only. Maintenance also blocks
+new non-admin AuthSession inserts; existing session updates and App Admin sign-in remain
+available. Provider-verified email remains a fixed registration rule. New Club inserts snapshot
+the current Free limit; existing Clubs retain 8 after migration. Pro remains 16; downgrade,
+adminless recovery, invitation capacity and new-work access use the Club's saved Free limit.
+Billing summary and Free Club choice projections include each Club's saved `freeMemberLimit`
+and effective `memberLimit`; Subscription usage and downgrade guidance use those values.
+
+MoviesService reads persisted freshness on cache hits before deciding whether the requested
+search/detail needs a provider call. No queue, database sweep or additional provider probe is
+introduced. `CATALOG_REFRESH_HOURS` is retired; `CATALOG_STALE_HOURS` remains a deployment
+bound for transient fallback and must be at least 48 hours. See ADR-022.
+
+The existing deadline worker runs AdminAuditRetention: at most 1,000 expired AdminAuditEvents
+per hourly sweep, strictly older than the persisted 30/60/90-day cutoff. A settings share-lock
+and cleanup row update-lock serialize settings and parallel workers. Deletion and the durable
+last-success timestamp/count commit together; errors propagate to the existing worker logger.
+No other audit, Club, Session or billing row is deleted. A backlog can take several hourly batches.
+
+Settings indicators use one repeatable-read snapshot: configured catalog source/enablement,
+latest search/detail cache write across all sources, active-Club due Nomination deadlines,
+pending/failed email deliveries, pending billing receipts, and last successful audit cleanup plus
+remaining eligible count. They disclose no identities, credentials, provider IDs or failure bodies.
+These observations do not assert provider availability or worker liveness; explicit reload reads
+current values. Existing overview readiness and billing freshness remain available. No new
+process, dependency, infrastructure service or environment variable is added.

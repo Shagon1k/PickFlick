@@ -21,6 +21,7 @@ export default function FreeClubChoice({
     const clubs = summary.usage.clubs;
     const saved = clubs.some((club) => club.id === summary.freeClubId) ? summary.freeClubId : null;
     const [choice, setChoice] = useState(saved);
+    const selectedClub = clubs.find((club) => club.id === choice);
     const [message, setMessage] = useState('');
     const [isPending, startTransition] = useTransition();
     function handleSave() {
@@ -62,11 +63,18 @@ export default function FreeClubChoice({
                 shouldReserveMessage={false}
                 data={clubs.map((club) => ({ value: club.id, label: club.name }))}
             />
-            <p>
-                Free allows eight members. At eight, Sessions are available and invitations are
-                blocked; above eight, remove members before starting new work. Archived Clubs stay
-                archived.
-            </p>
+            {selectedClub ? (
+                <p>
+                    On Free, {selectedClub.name} allows {selectedClub.freeMemberLimit} members. At{' '}
+                    {selectedClub.freeMemberLimit}, Sessions are available and invitations are
+                    blocked; above {selectedClub.freeMemberLimit}, remove members before starting
+                    new work. Archived Clubs stay archived.
+                </p>
+            ) : (
+                <p>
+                    Choose a Club to see its saved Free member limit. Archived Clubs stay archived.
+                </p>
+            )}
             <div>
                 <Button
                     onClick={handleSave}

@@ -32,6 +32,12 @@ return, retry/offline/empty/denied states, axe and overflow. Populated Clubs and
 dialogs have representative 390/1440 baselines; compare them with the canonical Clubs panel and
 its transfer/delete dialogs. Roadmap's shared-history rule supersedes the prototype deletion copy.
 
+`admin-settings.spec.ts` covers saved settings, typed confirmation, focus return, stale revisions,
+lost-response retry, offline/denied/anonymous entry, axe and overflow at all four canonical widths.
+Settings and confirmation baselines at 390/1440 follow the Application settings prototype with
+owner-approved fixed verified email, request-driven catalog freshness and 30/60/90-day Admin audit
+retention. Compare both reference and rendered views before changing these baselines.
+
 ## Run it
 
 ```bash

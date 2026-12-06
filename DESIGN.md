@@ -252,7 +252,7 @@ All canonical screens are MVP and approved as direction.
 | `/library`                          | Search personal Ratings and Watchlist; personal statistics and achievements.                                                                                                                                                                                                          | [library.html](_docs/design/prototypes/library.html)                                     | Active — searchable Ratings/Watchlist tables with sortable headers and shared editors; statistics and achievement shelves | Exact-SHA hosted preview and owner review pending                                 |
 | `/movies/[movieId]`                 | Inspect a film, edit Personal Rating and Watchlist, discover related films.                                                                                                                                                                                                           | [movie-details.html](_docs/design/prototypes/movie-details.html)                         | Details, trailer player, links, Personal Rating and Watchlist priority editors implemented                                | Details accepted 2026-10-23; editor QA recorded in Phase 15; owner review pending |
 | `/settings`                         | Profile, notifications, subscription, Privacy & data, import/export.                                                                                                                                                                                                                  | [settings.html](_docs/design/prototypes/settings.html)                                   | Partial — Profile, Appearance, CSV, privacy/archive, deletion and Subscription; Notifications Proposed                    | Local 390/1440 checks passed; hosted owner review pending                         |
-| `/admin`                            | Protected overview, searchable Users/Clubs, usage and typed status, ownership and deletion confirmations.                                                                                                                                                                             | [admin-panel.html](_docs/design/prototypes/admin-panel.html)                             | Active — overview, User search/status and Club search/transfer/deletion; settings remain Proposed                         | Local verification and hosted owner acknowledgment tracked in Phase 21            |
+| `/admin`                            | Protected overview, searchable Users/Clubs, usage and typed status, ownership and deletion confirmations.                                                                                                                                                                             | [admin-panel.html](_docs/design/prototypes/admin-panel.html)                             | Active — overview, User/Club operations and application settings; hosted owner acceptance pending                         | Local verification and hosted owner acknowledgment tracked in Phase 21            |
 | `not-found`, `error`                | Recover from missing routes and failures. Signed-in visitors get the product shell with Back to Hub (500 adds Try again); signed-out visitors get the public shell with Back to main. If the root layout itself fails, a plain Projector Malfunction page with Try again replaces it. | [error.html](_docs/design/prototypes/error.html)                                         | Done                                                                                                                      | Passed locally                                                                    |
 
 "Passed locally" means the Playwright suite passes at 390 and 1440 pixels plus overflow checks at
@@ -656,7 +656,9 @@ the hosted portal; PickFlick does not send duplicate receipt emails.
 
 Issue #73 adds a “Your Club on Free” card after Usage when several active Clubs are administered.
 A shared Select and save action remain available on Free and Pro, with missing-choice, pending,
-offline, error and saved states. The copy explains eight-member capacity, preserved history and
+offline, error and saved states. Usage shows each Club's effective member capacity; Free Club
+guidance uses the selected Club's saved Free limit, including while on Pro. The Free plan copy
+refers to these per-Club limits. The copy explains preserved history and
 participation, and that archived Clubs stay archived. Hub/Manage Club show the restriction and
 link to Subscription for recovery. The choice loads from local account data and stays available
 alongside the Subscription unavailable message when provider refresh fails or billing is disabled.
@@ -1259,3 +1261,19 @@ limits follow the new Admin's plan; subscriptions remain with their accounts. De
 all Session history and retains an inaccessible audit tombstone and Club metadata. This supersedes
 the prototype's claim to erase Sessions and ratings. [Phase 21 evidence](_docs/phase-21-admin.md#club-ownership-and-deletion--77)
 records rendered 390/1440 comparison and the outstanding exact-head hosted owner review.
+
+### App Admin application settings
+
+`/admin?tab=application` follows the two bordered sections in `admin-panel.html`: Access &
+registration and Operations, followed by the save bar. It reuses shared Switch, Select, TextInput
+and ConfirmDialog, desktop sidebar and mobile Admin film strip. Controls keep their right-hand
+column on small screens; mobile save spans the content width. Canonical keyboard, touch, focus
+and reduced-motion behavior applies. A separate operational snapshot follows the settings.
+
+Owner clarification supersedes fixture text: verified email is a required registration policy,
+maintenance blocks only new non-admin sign-in, catalog freshness is request-driven, and Admin
+audit retention offers 30/60/90 days. New Club limits do not rewrite existing Clubs. Save first
+reviews all selected values and requires `SAVE SETTINGS`. Failed outcomes preserve the form
+and UUID for safe retry; stale revisions direct the Admin to reload. Loading, denied, unavailable
+and offline states use the established Admin patterns. Indicators distinguish configuration and
+last saved observations from service availability. Exact-head hosted owner review remains required.
