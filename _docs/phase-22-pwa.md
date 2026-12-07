@@ -218,8 +218,9 @@ content and evidence have been consolidated under the repository phase workflow.
 The 2026-12-07 run implements the accepted native-worker boundary without a dependency. Existing
 brand icons are served byte-for-byte from `public/pwa`, Next.js generates the manifest, and `/app`
 retains its session and authorized-Club launch routing. Production builds register after load;
-development does not register. The frontend image and UI launcher both copy `public/` alongside
-standalone output. The cache allowlist contains exactly the versioned anonymous offline document.
+development does not register. The frontend image and both browser-test launchers (mock UI and
+real-API journeys) copy `public/` alongside standalone output. The cache allowlist contains exactly
+the versioned anonymous offline document.
 
 Install and update feedback use a non-modal, in-flow strip above existing pages, with shared Alert
 and Button components. No canonical PWA layout exists. Design comparison uses the feedback/button
