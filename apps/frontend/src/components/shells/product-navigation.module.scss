@@ -324,7 +324,7 @@ button.notifBody::before {
     display: flex;
     visibility: hidden;
     align-items: center;
-    padding: 0 var(--gutter);
+    padding: env(safe-area-inset-top, 0) var(--gutter) 0;
     pointer-events: none;
     background: var(--bg);
     opacity: 0;
@@ -595,6 +595,7 @@ button.notifBody::before {
     bottom: 0;
     left: 0;
     z-index: 45;
+    padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
     padding-bottom: env(safe-area-inset-bottom, 0);
     background: var(--bar-glass);
     border-top: 1px solid var(--bar-border);

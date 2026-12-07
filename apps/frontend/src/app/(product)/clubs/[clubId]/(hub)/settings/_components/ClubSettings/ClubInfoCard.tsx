@@ -6,13 +6,12 @@ import {
     CLUB_NAME_MIN_LENGTH,
     type IClubSettings,
 } from '@pickflick/contracts';
-import { useActionState } from 'react';
 
-import { initialClubActionState } from '#app/(product)/clubs/[clubId]/(hub)/club-action-state';
 import {
     removeClubAvatarAction,
     saveClubInfoAction,
 } from '#app/(product)/clubs/[clubId]/(hub)/club-actions';
+import { useClubAction } from '#app/(product)/clubs/[clubId]/(hub)/use-club-action';
 import InfoTip from '#components/ui/InfoTip/InfoTip';
 import Textarea from '#components/ui/Textarea/Textarea';
 import TextInput from '#components/ui/TextInput/TextInput';
@@ -26,8 +25,12 @@ const DESCRIPTION_ROWS = 3;
 export default function ClubInfoCard({ projection }: { projection: IClubSettings }) {
     const save = saveClubInfoAction.bind(null, projection.club.id);
     const remove = removeClubAvatarAction.bind(null, projection.club.id);
-    const [saveState, formAction, isSaving] = useActionState(save, initialClubActionState);
-    const [removeState, removeAction, isRemoving] = useActionState(remove, initialClubActionState);
+    const { state: saveState, handleSubmit, isPending: isSaving } = useClubAction(save);
+    const {
+        state: removeState,
+        submit: removeAction,
+        isPending: isRemoving,
+    } = useClubAction(remove);
     const canEdit = projection.permissions.manageSettings;
     return (
         <section aria-labelledby="club-info-title" className={styles.card}>
@@ -38,7 +41,7 @@ export default function ClubInfoCard({ projection }: { projection: IClubSettings
                     Admins can click the image and use Save Changes to upload a replacement.
                 </InfoTip>
             </div>
-            <form action={formAction} className={styles.cardForm}>
+            <form onSubmit={handleSubmit} className={styles.cardForm}>
                 <ClubAvatarField
                     // A saved or removed avatar clears the local preview.
                     key={`${saveState.revision}-${removeState.revision}`}

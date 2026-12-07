@@ -8,6 +8,7 @@ import { useProductOverlay } from '#components/shells/product-overlay';
 import type { TShellMenuItem } from '#components/shells/shell-navigation';
 import Icon from '#components/ui/Icon/Icon';
 import { signOutAndRedirect } from '#lib/auth-client';
+import { getOfflineMessage } from '#lib/offline';
 
 function FilmMenuItem({ item }: { item: TShellMenuItem }) {
     // Hub sections share a persistent frame, so a route change alone would leave the strip open.
@@ -56,6 +57,11 @@ function SignOutMenuItem({ content }: { content: ReactNode }) {
     const [error, setError] = useState('');
 
     async function handleSignOut() {
+        const offline = getOfflineMessage();
+        if (offline) {
+            setError(offline);
+            return;
+        }
         setIsPending(true);
         setError('');
         try {

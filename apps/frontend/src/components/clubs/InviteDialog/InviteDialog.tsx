@@ -13,6 +13,7 @@ import Icon from '#components/ui/Icon/Icon';
 import InfoTip from '#components/ui/InfoTip/InfoTip';
 import Modal from '#components/ui/Modal/Modal';
 import { toIsoDate } from '#lib/format';
+import { getOfflineMessage } from '#lib/offline';
 
 import {
     createInvitationAction,
@@ -50,6 +51,11 @@ export default function InviteDialog({
     const canCreate = projection.permissions.createInvitations && !isAtCapacity;
 
     async function perform(request: () => Promise<TInvitationResult>) {
+        const offline = getOfflineMessage();
+        if (offline) {
+            setStatus({ message: offline, isError: true });
+            return null;
+        }
         setIsPending(true);
         try {
             const result = await request();

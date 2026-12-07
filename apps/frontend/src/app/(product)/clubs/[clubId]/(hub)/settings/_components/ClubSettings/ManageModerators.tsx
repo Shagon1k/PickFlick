@@ -1,13 +1,11 @@
 'use client';
 
 import type { IClubMember, IClubSettings, TClubRole } from '@pickflick/contracts';
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
 
-import {
-    type IClubActionState,
-    initialClubActionState,
-} from '#app/(product)/clubs/[clubId]/(hub)/club-action-state';
+import { type IClubActionState } from '#app/(product)/clubs/[clubId]/(hub)/club-action-state';
 import { changeClubMemberRolesAction } from '#app/(product)/clubs/[clubId]/(hub)/club-actions';
+import { useClubAction } from '#app/(product)/clubs/[clubId]/(hub)/use-club-action';
 import Button from '#components/ui/Button/Button';
 import Modal from '#components/ui/Modal/Modal';
 import { getMonogram } from '#lib/format';
@@ -19,7 +17,7 @@ import ActionStatus from './ActionStatus';
 export default function ManageModerators({ projection }: { projection: IClubSettings }) {
     const [isOpen, setIsOpen] = useState(false);
     const [draft, setDraft] = useState<Record<string, TClubRole>>({});
-    const [state, formAction, isPending] = useActionState(
+    const { state, handleSubmit, isPending } = useClubAction(
         async (previous: IClubActionState, formData: FormData) => {
             const result = await changeClubMemberRolesAction(
                 projection.club.id,
@@ -30,7 +28,6 @@ export default function ManageModerators({ projection }: { projection: IClubSett
             if (result.status === 'success') setDraft({});
             return result;
         },
-        initialClubActionState,
     );
     const roleOf = (member: IClubMember) => draft[member.id] ?? member.role;
     const changed = projection.members.filter(
@@ -97,7 +94,7 @@ export default function ManageModerators({ projection }: { projection: IClubSett
             </Button>
             <Modal
                 actions={
-                    <form action={formAction} className={styles.moderatorSave}>
+                    <form onSubmit={handleSubmit} className={styles.moderatorSave}>
                         {changed.map((member) => (
                             <input
                                 key={member.id}

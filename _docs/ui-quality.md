@@ -38,6 +38,14 @@ Settings and confirmation baselines at 390/1440 follow the Application settings 
 owner-approved fixed verified email, request-driven catalog freshness and 30/60/90-day Admin audit
 retention. Compare both reference and rendered views before changing these baselines.
 
+`offline-guards.spec.ts` covers Club forms/avatar, visibility/moderator drafts, confirmations,
+invitations, sign-in/sign-out and Club switching. It checks retained inputs, no offline request or
+reconnect replay, deliberate retries and falsely-online request failure. `mobile-behavior.spec.ts`
+sweeps critical surfaces at the four canonical widths and checks short dialogs, focus and simulated
+display cutouts. `film-meta.spec.ts` verifies divider recovery when text metrics change inside a
+fixed box; the earlier implementation fails this regression. These checks supplement the feature
+suites and physical-device matrix.
+
 ## Run it
 
 `pwa.spec.ts` checks the built manifest/icons/headers, launch authentication, anonymous-only worker

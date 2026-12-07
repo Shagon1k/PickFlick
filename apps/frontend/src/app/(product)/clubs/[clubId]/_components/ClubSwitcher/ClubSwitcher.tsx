@@ -3,11 +3,12 @@
 import type { IClubSummary } from '@pickflick/contracts';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useRef, useTransition } from 'react';
+import { useRef } from 'react';
 
 import { selectClubAction } from '#app/(product)/app/actions';
 import Icon from '#components/ui/Icon/Icon';
 import { formatCount } from '#lib/format';
+import { useActionStatus } from '#lib/use-action-status';
 
 import styles from './ClubSwitcher.module.scss';
 
@@ -31,12 +32,13 @@ export default function ClubSwitcher({
     onCreateChange: (isCreating: boolean) => void;
 }) {
     const pathname = usePathname();
-    const [isPending, startTransition] = useTransition();
+    const { message, setMessage, isPending, run } = useActionStatus();
     const router = useRouter();
     const choices = clubs.some(({ id }) => id === current.id) ? clubs : [current, ...clubs];
     const currentIndex = choices.findIndex(({ id }) => id === current.id);
     const index = isCreating ? choices.length : currentIndex;
     function select(nextIndex: number) {
+        setMessage('');
         const club = choices[nextIndex];
         if (!club || club.id === current.id) {
             onCreateChange(!club);
@@ -46,9 +48,11 @@ export default function ClubSwitcher({
         const form = new FormData();
         form.set('clubId', club.id);
         // A redirect from the action would scroll to the new Hub segment; the switcher stays put.
-        startTransition(async () => {
-            const href = await selectClubAction(form);
-            router.push(href, { scroll: false });
+        run(() => selectClubAction(form), {
+            onResult: (result) => {
+                if (typeof result === 'string') router.push(result, { scroll: false });
+                else setMessage(result.message);
+            },
         });
     }
     const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -128,6 +132,11 @@ export default function ClubSwitcher({
                     <Icon name="arrow-left" />
                 </button>
             </div>
+            {message ? (
+                <div role="status" aria-live="polite">
+                    {message}
+                </div>
+            ) : null}
             {/* Position only: the arrows and swipe switch Clubs. */}
             <div className={styles.dots} aria-hidden="true">
                 {[...choices.map((club) => club.id), 'create'].map((key, i) => (

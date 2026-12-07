@@ -67,7 +67,7 @@ The retired blueprint was removed after synthesis and is not a source of truth.
 [Phase 22 PWA discovery](phase-22-pwa.md) compares service-worker options and records the accepted
 cache/update boundaries, browser/device matrix and staged verification for #79. Alex accepted
 ADR-023 and the matrix on 2026-12-06. It also records #80's implementation and outstanding
-hosted/device evidence; #81 owns the broader offline/mobile checks.
+hosted/device evidence, plus #81's offline guards, responsive verification and remaining acceptance checks.
 
 [Phase 19 privacy preparation](phase-19-privacy.md) holds the data inventory, owner-backed
 retention inputs, provider/cookie review and outstanding policy sign-offs for #64. It preserves the owner’s separate #65 implementation approval and the remaining legal/privacy

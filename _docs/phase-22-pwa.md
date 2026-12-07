@@ -9,7 +9,7 @@ Acceptance covers the strategy, support matrix, update limitation and staging of
 verification to #80/#81. Device evidence remains outstanding;
 [#80](https://github.com/Shagon1k/PickFlick/issues/80) and
 [#81](https://github.com/Shagon1k/PickFlick/issues/81) require their own run authorization. The
-authorized #80 implementation is recorded below; #81 remains separate work.
+authorized #80 and #81 implementations are recorded below with their outstanding acceptance gates.
 
 ## Recommendation and current constraints
 
@@ -262,3 +262,95 @@ Outstanding acceptance evidence:
 - Exact pushed head hosted on preview, icons/install/update visual review, and explicit owner
   acknowledgment before issue completion. A draft PR and passing CI do not satisfy that gate.
 - #81's full per-feature offline, touch/tablet/safe-area and standalone checks remain separate.
+
+## #81 offline and mobile verification
+
+Run `r_8cba63f17e2fe5a81bd7` uses the clean managed checkout and branch
+`PF-81_22-3-complete-offline-guards-mobile` for `Shagon1k/PickFlick`.
+The owner-started autonomous run authorizes focused commits, normal same-branch pushes and one
+Draft PR. The managed branch name is retained.
+
+The bounded implementation reuses `getOfflineMessage`, `useActionStatus`, existing recovery
+messages and shared shells/dialogs. It closes the older Club form, invitation, member, sign-in,
+sign-out and Club-switching gaps. Club forms preserve uncontrolled input on rejected requests.
+Viewport and safe-area corrections retain the existing responsive composition. No offline queue,
+private persistent drafts, service-worker strategy change or dependency is introduced.
+
+Recent Activity finding #26 is revisited with the decision to retain the Session feed. Member
+events need a separately approved projection and nomination-privacy/access rules; none is approved
+in #81. This run does not add member events or expose nomination activity.
+
+Acceptance requires explicit offline rejection without queued/replayed writes, usability across
+critical mobile/tablet/installed surfaces, offline/reconnect tests on the accepted physical matrix,
+and owner acknowledgment of the exact hosted head. Local browser emulation cannot close the last
+two gates.
+
+Verification plan:
+
+- Browser regressions for missing guards: preserve entered values, send no offline mutation,
+  reconnect without replay, and deliberately retry against current server validation.
+- Existing Nomination, Selection, SessionRating, PersonalMovieRating, Club, Settings, billing,
+  privacy and Admin failure/offline suites, including falsely-online request failure.
+- Render canonical references and implementation at 390/1440; probe 768/1024, short landscape,
+  dialog scrolling/focus and fixed navigation. Run full selected smoke and visual gates.
+- Run pinned Node 24.15.0 / pnpm 11.25.0 `pnpm verify`. Record actual results below.
+- Preserve the physical browser/device matrix and exact-head hosted owner review as outstanding
+  acceptance evidence until their results exist.
+
+### Local evidence and remaining acceptance
+
+The 2026-12-07 static gate passes on Node 24.15.0 / pnpm 11.25.0: audit policy, ESLint,
+Stylelint, Knip, formatting, all workspace/root type checks, all 828 unit tests in 82 files, and
+frontend/backend builds. The final dialog spacing adjustment also passes its focused Stylelint
+check. Prisma uses a temporary writable cache; the launcher's workspace pnpm store is retained.
+No credential or secret-file change is needed.
+
+Design review inspects settled rendered `app.html` (Manage Club), `settings.html`,
+`design-system.html` feedback and `responsive-baselines.html`, then the application at 390/1440.
+Club Info and visibility retain their paired desktop cards and stacked mobile composition;
+Settings retains its desktop sidebar and mobile bottom navigation. Existing canonical Design
+clarifications continue to govern current fields and controls. The 16px dialog edge spacing is
+preserved without cutouts. No new screen or baseline update is introduced.
+
+The first isolated run passed 27 checks and found three assertion problems in the new tests.
+Those checks now scope feedback to its action and track the submitted Server Action when an
+upload body is unavailable. The follow-up passed 11 checks; one Login status assertion also needed
+to exclude the PWA setup notice. The final full selections below must pass after that correction.
+
+Physical devices, browser/OS versions and installed-app recordings have not been supplied.
+Chromium cutout overrides and short-viewport resizing test layout behavior, not native keyboard,
+OS installation or Safari/Android lifecycle acceptance. The accepted physical matrix and
+exact pushed head hosted on preview with owner acknowledgment remain required before acceptance.
+The phase stays open; no Roadmap completion checkbox is changed.
+
+The full browser gates exposed two additional issues before final verification. Empty Club-switch
+feedback competed with feature receipts, so its status region now renders when it has feedback.
+Pricing and personal Settings assertions scope action feedback to the main content, excluding
+independent PWA setup notices.
+
+Two mobile Session captures exposed the same 661-pixel metadata-divider failure. Serial screenshot
+repeats passed, but the full rerun reproduced it in a second Session state. `film-meta.spec.ts`
+deterministically fails against the earlier build when child text metrics change inside a fixed
+box. The existing ResizeObserver now also observes its children, and the centered Session metadata
+uses the full content width. After rebuilding, that regression and both original 390px screenshots
+pass all nine repeated checks. No baseline or tolerance changed. Focused source/style lint and
+final frontend/root type checks cover these follow-ups.
+
+Final built Chromium results on 2026-12-07:
+
+| Selection                                             | Result                                                                                           |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Full smoke                                            | 198 passed, four workers                                                                         |
+| Full visual                                           | 138 passed, two workers; zero-pixel tolerance, no baseline updates                               |
+| Focused non-smoke contracts                           | 47 passed, four workers                                                                          |
+| Metadata regression and both affected mobile captures | Nine repeated checks passed after the fix; the new behavior test fails against the earlier build |
+
+The runtime uses the CI-pinned Playwright 1.63.0 Noble image
+(`sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7`).
+The normal UI launcher rebuilds the frontend; later selections reuse that production build with
+an isolated mock server and the checked-in Playwright options. Only launcher working directory,
+artifact locations and worker counts differ. This avoids disturbing another process using the
+standard host ports. Logs, traces and engineering captures remain under ignored `test-results/`.
+The final UI-only follow-ups also pass focused ESLint/Stylelint and frontend/root TypeScript checks.
+These local results do not replace the physical browser/device matrix or exact-head hosted owner
+acknowledgment above. Project 3 owns the delivery status; the Roadmap phase remains open.
