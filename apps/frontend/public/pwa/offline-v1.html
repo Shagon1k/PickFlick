@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow, noarchive" />
+        <meta name="theme-color" content="#0c0c0c" />
+        <title>Offline · PickFlick</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                --bg: #0c0c0c;
+                --fg: #eee9e5;
+                --fg-secondary: #a6a19c;
+                --border: #2d2a27;
+                --gap-md: 20px;
+                --gap-lg: 32px;
+                --radius: 12px;
+                --hit: 44px;
+                --font-display: 'Iowan Old Style', 'Charter', Georgia, 'Times New Roman', serif;
+                --font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                display: grid;
+                min-height: 100svh;
+                margin: 0;
+                padding: var(--gap-lg) var(--gap-md);
+                place-items: center;
+                font: 16px/1.55 var(--font-body);
+                color: var(--fg);
+                background: var(--bg);
+            }
+            main {
+                width: min(100%, 560px);
+            }
+            header {
+                padding-bottom: var(--gap-md);
+                border-bottom: 1px solid var(--border);
+            }
+            h1 {
+                font: 48px/1.12 var(--font-display);
+                letter-spacing: -0.025em;
+            }
+            p {
+                color: var(--fg-secondary);
+            }
+            a {
+                display: inline-flex;
+                align-items: center;
+                min-height: var(--hit);
+                margin-top: var(--gap-md);
+                padding: 8px var(--gap-md);
+                font-weight: 500;
+                color: var(--bg);
+                text-decoration: none;
+                background: var(--fg);
+                border-radius: var(--radius);
+            }
+            a:focus-visible {
+                outline: 2px solid var(--fg);
+                outline-offset: 4px;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <header>PickFlick</header>
+            <h1>You’re offline</h1>
+            <p>
+                Reconnect to open your screening room. PickFlick needs a connection to load your
+                account and save changes.
+            </p>
+            <a href="/app">Try again</a>
+        </main>
+    </body>
+</html>

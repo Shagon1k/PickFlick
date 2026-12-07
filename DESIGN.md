@@ -1070,9 +1070,15 @@ The [#79 PWA decision](_docs/phase-22-pwa.md#browser-and-device-matrix) defines 
 browser/device support window and distinguishes browser use from guaranteed installed modes.
 It specifies a generic offline navigation fallback, no persisted private product data, and an
 update notice that leaves open work alone. Alex accepted the direction and matrix on 2026-12-06;
-implementation remains **Proposed** and real-device QA is incomplete. #80/#81 must place new notices
-through the existing shared components and compare affected canonical screens and responsive
-references before claiming visual acceptance.
+the #80 implementation uses an in-flow strip above existing page content for browser-provided
+installation and waiting-update feedback. It reuses the shared Button and Alert, wraps the action
+on narrow screens, takes no focus automatically, and never overlays the mobile navigation.
+The offline document is anonymous and self-contained: Projector Noir background/type, one heading,
+reconnect guidance and a 44px **Try again** link to `/app`; it contains no account navigation or scripts.
+There is no dedicated PWA prototype. The relevant references are `design-system.html` feedback and
+buttons, `error.html` recovery typography, and `responsive-baselines.html` composition. The static
+offline document uses a reduced recovery composition to keep its one-resource cache contract.
+Real-device and exact-SHA hosted owner visual acceptance remain incomplete.
 
 ## 6. Components and patterns
 

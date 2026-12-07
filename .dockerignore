@@ -21,6 +21,7 @@ assets/*
 !assets/brand/
 !assets/brand/**
 coverage
+test-results
 packages/database/src/generated
 *.md
 compose*.yaml

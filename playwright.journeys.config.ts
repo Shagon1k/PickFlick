@@ -23,7 +23,7 @@ export default defineConfig({
     webServer: {
         // The web build bakes its API rewrite target, so the journeys build their own copy.
         command:
-            'pnpm build:packages && pnpm --filter @pickflick/backend build && BACKEND_INTERNAL_URL=http://127.0.0.1:42741 pnpm --filter @pickflick/frontend build && cp -R apps/frontend/.next/static apps/frontend/.next/standalone/apps/frontend/.next/static && node tests/journeys/start-journey-stack.ts',
+            'pnpm build:packages && pnpm --filter @pickflick/backend build && BACKEND_INTERNAL_URL=http://127.0.0.1:42741 pnpm --filter @pickflick/frontend build && cp -R apps/frontend/.next/static apps/frontend/.next/standalone/apps/frontend/.next/static && cp -R apps/frontend/public apps/frontend/.next/standalone/apps/frontend/public && node tests/journeys/start-journey-stack.ts',
         reuseExistingServer: false,
         timeout: 240_000,
         url: BASE_URL,

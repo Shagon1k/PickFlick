@@ -1626,7 +1626,7 @@ with refresh only on request. Only AdminAuditEvent uses the 30/60/90-day retenti
 (default 90); shorter periods apply on the next cleanup and increases cannot restore deleted
 records. Club/Session/billing audit and legal/privacy sign-offs remain separate.
 
-### Phase 22 — PWA & Mobile Installability · Not started
+### Phase 22 — PWA & Mobile Installability · In progress
 
 **Goal:** An installable, online-first PickFlick with safe updates and explicit offline behavior.
 
@@ -1901,7 +1901,7 @@ unimplemented feature. Phase 8 keeps its #78 freshness-control acceptance explic
 | 19 — Profile, Privacy, Import/Export & Deletion        | In progress | Policy preparation; owner and legal/privacy disposition remains required before dependent implementation.          |
 | 20 — Subscription & Entitlements                       | In progress | Accepted billing decision and sandbox setup; runtime checks remain in the delivery issues.                         |
 | 21 — App Admin & Operational Controls                  | In progress | Overview, User/Club operations and settings are implemented; hosted owner acceptance remains open.                 |
-| 22 — PWA & Mobile Installability                       | Not started |                                                                                                                    |
+| 22 — PWA & Mobile Installability                       | In progress |                                                                                                                    |
 | 23 — Security, SEO, Observability & Release Readiness  | Not started | Release candidate, including retention cleanup under #87.                                                          |
 | 24 — Human Verification & Bug Fixing IV                | Not started | Final UAT and Go/No-Go.                                                                                            |
 | 25 — Production Deploy                                 | Not started | Needs the Phase 24 Go.                                                                                             |
