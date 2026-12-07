@@ -1066,6 +1066,14 @@ retention inputs are not unconditional public guarantees; the 18+ suggestion rem
 | Success                   | Stable inline confirmation or toast with the new state; move focus only when context changed.            |
 | Destructive               | Name the target and consequence; typed confirmation for high-impact actions; restore focus on cancel.    |
 
+The [#79 PWA decision](_docs/phase-22-pwa.md#browser-and-device-matrix) defines the
+browser/device support window and distinguishes browser use from guaranteed installed modes.
+It specifies a generic offline navigation fallback, no persisted private product data, and an
+update notice that leaves open work alone. Alex accepted the direction and matrix on 2026-12-06;
+implementation remains **Proposed** and real-device QA is incomplete. #80/#81 must place new notices
+through the existing shared components and compare affected canonical screens and responsive
+references before claiming visual acceptance.
+
 ## 6. Components and patterns
 
 The UI kit lives in `apps/frontend/src/components/ui/<Name>/`. The `/ui-preview` gallery exercises

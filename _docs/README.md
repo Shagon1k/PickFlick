@@ -9,7 +9,7 @@ Start here before non-trivial product, design, architecture, implementation, or 
 | [ROADMAP.md](../ROADMAP.md)                       | Scope, business rules, routes, phases and their evidence, and the Decision Log.        |
 | [DESIGN.md](../DESIGN.md)                         | Experience direction, screens and states, components, and design QA.                   |
 | [ARCHITECTURE.md](../ARCHITECTURE.md)             | Deployables, modules, data, interfaces, runtime, and delivery.                         |
-| [ADR registry](decisions/README.md)               | Rationale for significant technical choices (ADR-001–ADR-022).                         |
+| [ADR registry](decisions/README.md)               | Rationale for significant technical choices (ADR-001–ADR-023).                         |
 | [Develop locally](local-development.md)           | How-to: run the app, work with the database, run the checks, fix common problems.      |
 | [Add a feature end to end](adding-a-feature.md)   | How-to: schema, backend module, frontend call, form, and tests, using Contact.         |
 | [Authentication and sessions](authentication.md)  | Explanation: sign-in, sessions, the auth guard, and abuse limits.                      |
@@ -62,6 +62,10 @@ latest explicit developer decision
 The retired blueprint was removed after synthesis and is not a source of truth.
 
 ## Active phase
+
+[Phase 22 PWA discovery](phase-22-pwa.md) compares service-worker options and records the accepted
+cache/update boundaries, browser/device matrix and staged verification for #79. Alex accepted
+ADR-023 and the matrix on 2026-12-06; runtime implementation remains with #80/#81.
 
 [Phase 19 privacy preparation](phase-19-privacy.md) holds the data inventory, owner-backed
 retention inputs, provider/cookie review and outstanding policy sign-offs for #64. It preserves the owner’s separate #65 implementation approval and the remaining legal/privacy
