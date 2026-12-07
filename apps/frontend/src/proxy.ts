@@ -73,7 +73,7 @@ export const config = {
         '/shell-preview/:path*',
         {
             // Pages only: the API, static files, and generated metadata carry no inline scripts.
-            source: '/((?!api|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|robots.txt|sitemap.xml|opengraph-image).*)',
+            source: '/((?!api|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|robots.txt|sitemap.xml|opengraph-image|sw\\.js$|manifest\\.webmanifest$|pwa/).*)',
             missing: [
                 { type: 'header', key: 'next-router-prefetch' },
                 { type: 'header', key: 'purpose', value: 'prefetch' },

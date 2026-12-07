@@ -39,6 +39,8 @@ export function createPublicMetadata({ description, path, title }: IPublicMetada
 }
 
 export const rootMetadata: Metadata = {
+    applicationName: 'PickFlick',
+    appleWebApp: { capable: true, statusBarStyle: 'default', title: 'PickFlick' },
     description: 'Pick a film together.',
     metadataBase: new URL(CANONICAL_ORIGIN),
     robots: {

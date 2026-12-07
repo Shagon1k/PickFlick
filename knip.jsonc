@@ -1,6 +1,10 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
     "workspaces": {
+        "apps/frontend": {
+            // The browser loads this entry by URL rather than a module import.
+            "entry": ["public/sw.js"],
+        },
         ".": {
             // The Playwright plugin would execute playwright.uat.config.ts, which refuses to load
             // without PLAYWRIGHT_BASE_URL, so the suites are listed as plain entry files instead.

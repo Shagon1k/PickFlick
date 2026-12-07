@@ -53,6 +53,7 @@ ENV HOSTNAME=0.0.0.0 NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY --from=builder --chown=node:node /workspace/apps/frontend/.next/standalone/ ./
 COPY --from=builder --chown=node:node /workspace/apps/frontend/.next/static/ ./apps/frontend/.next/static/
+COPY --from=builder --chown=node:node /workspace/apps/frontend/public/ ./apps/frontend/public/
 USER node
 EXPOSE 3000
 CMD ["node", "apps/frontend/server.js"]

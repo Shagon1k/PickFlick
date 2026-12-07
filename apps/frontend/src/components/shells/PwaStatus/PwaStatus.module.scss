@@ -1,0 +1,16 @@
+.pwaStatus {
+    display: grid;
+    gap: var(--gap-sm);
+    width: min(var(--container), calc(100% - var(--gutter) * 2));
+    margin: var(--gap-sm) auto;
+}
+
+.pwaStatus__install {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-sm);
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--fs-body-sm);
+    color: var(--fg-secondary);
+}

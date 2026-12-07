@@ -46,7 +46,7 @@ separately.
 
 | [ADR-021](#adr-021--use-stripe-managed-payments-through-a-billing-adapter) | Use Stripe Managed Payments through a billing adapter | Accepted — Alex approved the decision and staged verification in #70 | 2026-11-23 |
 | [ADR-022](#adr-022--refresh-catalog-data-on-demand) | Refresh catalog data on demand | Accepted — owner clarification in #78 | 2026-12-04 |
-| [ADR-023](#adr-023--use-a-native-service-worker-with-an-anonymous-offline-fallback) | Use a native service worker with an anonymous offline fallback | Accepted — Alex's explicit approval in #79 run conversation; runtime unimplemented | 2026-12-06 |
+| [ADR-023](#adr-023--use-a-native-service-worker-with-an-anonymous-offline-fallback) | Use a native service worker with an anonymous offline fallback | Accepted — #80 runtime implemented; delivery acceptance pending | 2026-12-06 |
 
 Never reuse or renumber an ID. Never rewrite accepted history to hide a changed decision; append a
 superseding ADR and link both records.
@@ -1802,7 +1802,7 @@ This decision does not approve provider commercial/media rights or legal/privacy
 
 ## ADR-023 — Use a native service worker with an anonymous offline fallback
 
-- **Status:** Accepted by Alex in the #79 run conversation; runtime unimplemented
+- **Status:** Accepted by Alex in the #79 run conversation; #80 runtime implemented, delivery acceptance pending
 - **Date:** 2026-12-06
 - **Owning issue:** [#79](https://github.com/Shagon1k/PickFlick/issues/79)
 - **Implementation owners:** [#80](https://github.com/Shagon1k/PickFlick/issues/80) and [#81](https://github.com/Shagon1k/PickFlick/issues/81), after their own authorization
@@ -1876,3 +1876,10 @@ That approval covers the strategy, matrix, update limitation and staging of actu
 install/update/device evidence to #80/#81. This records acceptance of the discovery decision;
 runtime verification and Phase 22 delivery acceptance remain open. #80/#81 require their own
 run authorization.
+
+### Implementation note — 2026-12-07
+
+The #80 implementation follows this decision with a native waiting worker, a single anonymous
+fallback cache and no runtime private caching or mutation replay. See the [implementation handoff](../phase-22-pwa.md#80-implementation-and-acceptance-handoff)
+and [PWA operations](../pwa-operations.md). This records implementation, not real-device or exact-SHA
+hosted owner acceptance. The accepted decision and its original discovery evidence above remain historical.

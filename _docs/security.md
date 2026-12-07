@@ -395,6 +395,21 @@ membership, extra seats or automatic reactivation. See the [billing boundary](..
 
 See [UAT operations](uat-operations.md) and [production operations](production-operations.md).
 
+## PWA cache boundary
+
+The native `/sw.js` worker caches only the public, anonymous `/pwa/offline-v1.html` document.
+Non-GET requests, API/auth/download requests, RSC/prefetch, private media and application assets
+have no worker caching or replay path. Navigations use the original network request and preserve
+HTTP errors; only a network rejection selects the generic fallback. Cached content includes no
+User identifier or reflected URL. Private HTTP no-store policy still applies independently.
+
+Application CSP explicitly allows `worker-src 'self'` and retains its nonce-based scripts.
+The proxy excludes the exact worker/manifest URLs and `/pwa/` static assets from page nonce handling.
+The worker has its own script/connect policy and no-store header; the offline document has
+`default-src 'none'`, inline styles only, no executable scripts, no-referrer, and noindex metadata.
+Installation rejects an unsuccessful, redirected or non-HTML offline response before cache writes.
+See [PWA operations](pwa-operations.md) for scoped cleanup and same-URL repair.
+
 ## Not built yet
 
 - Error telemetry and alerts on security-relevant failures.

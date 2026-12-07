@@ -40,6 +40,15 @@ retention. Compare both reference and rendered views before changing these basel
 
 ## Run it
 
+`pwa.spec.ts` checks the built manifest/icons/headers, launch authentication, anonymous-only worker
+cache, account switching/Back, offline/reconnect, registration failure, deliberate installation,
+and incompatible Server Action recovery without replay. It includes keyboard/axe and 390/1440
+offline/notice baselines. Compare the feedback/button examples in `design-system.html`, recovery
+typography in `error.html` and responsive baselines; there is no dedicated PWA prototype.
+`pwa-lifecycle.spec.ts` serves the real worker on an isolated local fixture and rehearses two-tab
+waiting, failed install, activation, rollback and same-URL removal. These are Chromium checks,
+not physical-device or installed-mode acceptance. See [PWA operations](pwa-operations.md).
+
 ```bash
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium

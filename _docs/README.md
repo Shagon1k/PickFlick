@@ -20,6 +20,7 @@ Start here before non-trivial product, design, architecture, implementation, or 
 | [UAT operations](uat-operations.md)               | Provisioning UAT and how automatic delivery works.                                     |
 | [Production operations](production-operations.md) | Keeping production inactive, provisioning, promotion, rollback, and recovery.          |
 | [UI quality checks](ui-quality.md)                | Running and reviewing the Playwright suite.                                            |
+| [PWA operations](pwa-operations.md)               | Worker updates, scoped cache inspection, rollback and same-URL removal.                |
 
 ## Working rules
 
@@ -65,7 +66,8 @@ The retired blueprint was removed after synthesis and is not a source of truth.
 
 [Phase 22 PWA discovery](phase-22-pwa.md) compares service-worker options and records the accepted
 cache/update boundaries, browser/device matrix and staged verification for #79. Alex accepted
-ADR-023 and the matrix on 2026-12-06; runtime implementation remains with #80/#81.
+ADR-023 and the matrix on 2026-12-06. It also records #80's implementation and outstanding
+hosted/device evidence; #81 owns the broader offline/mobile checks.
 
 [Phase 19 privacy preparation](phase-19-privacy.md) holds the data inventory, owner-backed
 retention inputs, provider/cookie review and outstanding policy sign-offs for #64. It preserves the owner’s separate #65 implementation approval and the remaining legal/privacy

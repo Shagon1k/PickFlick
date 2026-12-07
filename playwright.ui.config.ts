@@ -40,7 +40,7 @@ export default defineConfig({
     },
     webServer: {
         command:
-            'pnpm build:packages && BACKEND_INTERNAL_URL=http://127.0.0.1:42731 pnpm --filter @pickflick/frontend build && cp -R apps/frontend/.next/static apps/frontend/.next/standalone/apps/frontend/.next/static && node tests/ui/start-frontend-with-mock-api.ts',
+            'pnpm build:packages && BACKEND_INTERNAL_URL=http://127.0.0.1:42731 pnpm --filter @pickflick/frontend build && cp -R apps/frontend/.next/static apps/frontend/.next/standalone/apps/frontend/.next/static && cp -R apps/frontend/public apps/frontend/.next/standalone/apps/frontend/public && node tests/ui/start-frontend-with-mock-api.ts',
         reuseExistingServer: false,
         timeout: 180_000,
         url: `${BASE_URL}/ui-preview`,

@@ -1,14 +1,15 @@
 # Phase 22: PWA strategy and verification
 
 This reference records the accepted decision for [#79](https://github.com/Shagon1k/PickFlick/issues/79).
-The [Roadmap](../ROADMAP.md#phase-22--pwa--mobile-installability--not-started)
+The [Roadmap](../ROADMAP.md#phase-22--pwa--mobile-installability--in-progress)
 owns scope and phase acceptance; Project 3 owns live issue status. Research date: 2026-12-06.
 
 On 2026-12-06 Alex explicitly accepted the proposal in the #79 discovery run: “Утверждаю предложение”.
 Acceptance covers the strategy, support matrix, update limitation and staging of actual device
-verification to #80/#81. Runtime implementation and device evidence remain outstanding;
+verification to #80/#81. Device evidence remains outstanding;
 [#80](https://github.com/Shagon1k/PickFlick/issues/80) and
-[#81](https://github.com/Shagon1k/PickFlick/issues/81) require their own run authorization.
+[#81](https://github.com/Shagon1k/PickFlick/issues/81) require their own run authorization. The
+authorized #80 implementation is recorded below; #81 remains separate work.
 
 ## Recommendation and current constraints
 
@@ -211,3 +212,52 @@ and selected browser/visual gates; no runtime suite is required for this documen
 The support matrix is accepted maintained direction; move it to canonical Design/operations
 documentation when the phase closes. Delete this temporary phase document only after its durable
 content and evidence have been consolidated under the repository phase workflow.
+
+## #80 implementation and acceptance handoff
+
+The 2026-12-07 run implements the accepted native-worker boundary without a dependency. Existing
+brand icons are served byte-for-byte from `public/pwa`, Next.js generates the manifest, and `/app`
+retains its session and authorized-Club launch routing. Production builds register after load;
+development does not register. The frontend image and UI launcher both copy `public/` alongside
+standalone output. The cache allowlist contains exactly the versioned anonymous offline document.
+
+Install and update feedback use a non-modal, in-flow strip above existing pages, with shared Alert
+and Button components. No canonical PWA layout exists. Design comparison uses the feedback/button
+examples in `design-system.html`, the recovery hierarchy in `error.html`, and the 390/1440
+responsive references. The anonymous offline page reduces the recovery composition to one static
+document. This implementation choice does not establish exact-SHA owner acceptance.
+
+[PWA operations](pwa-operations.md) documents normal waiting updates, rollback and same-URL removal.
+The native lifecycle browser test uses two open tabs and a local fixture server serving the real
+worker source. It rehearses failed install, waiting without draft loss, activation after all tabs
+close, rollback, scoped cache cleanup and a no-op removal worker at `/sw.js`.
+
+Automated coverage lives in `scripts/pwa-worker.spec.ts`, `tests/ui/pwa.spec.ts` and
+`tests/ui/pwa-lifecycle.spec.ts`. The production-build UI tests cover manifest installability,
+icon bytes, static security headers, launch authentication, account switching and browser Back,
+cache contents, offline/reconnect, denied/evicted setup, deliberate installation, incompatible
+Server Action failure without replay, keyboard access, axe and 390/1440 visual baselines.
+
+Local verification on 2026-12-07 uses Node 24.15.0, pnpm 11.25.0 and the pinned Playwright
+1.63.0 Noble image. All 34 focused worker tests and 11 focused browser checks pass. Four new
+baselines were inspected against rendered references at 390/1440 before being saved; owner
+acceptance remains separate. The working-tree frontend image builds and serves the manifest,
+worker, fallback and three icon URLs with 200 responses and expected MIME/cache/CSP headers.
+Worker/fallback/icon SHA-256 hashes match the source files. This local image is not the exact-head
+hosted acceptance preview.
+
+`pnpm verify` passes, including all 828 unit tests, lint, Knip, formatting, type checks and builds.
+A four-worker full smoke run passed 188 checks and timed out once while opening the Nomination
+menu after a live refresh; that test passes serially in 10 seconds. The PR's normal CI smoke run
+must pass before acceptance. This timeout is not recorded as a successful full smoke command.
+
+Outstanding acceptance evidence:
+
+- Every physical device and browser/OS combination in the accepted matrix, with exact versions
+  frozen before testing. No physical device or native OS installation result is claimed.
+- Real provider sign-in in installed modes, restored windows, revoked/deleted accounts and private
+  download/invitation/media traces on the hosted preview. Synthetic UI fixtures establish the
+  worker boundary, not the full provider or real-account matrix.
+- Exact pushed head hosted on preview, icons/install/update visual review, and explicit owner
+  acknowledgment before issue completion. A draft PR and passing CI do not satisfy that gate.
+- #81's full per-feature offline, touch/tablet/safe-area and standalone checks remain separate.
