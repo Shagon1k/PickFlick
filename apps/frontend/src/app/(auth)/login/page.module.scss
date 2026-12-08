@@ -26,7 +26,7 @@
 
 .backLink {
     position: absolute;
-    top: 20px;
+    top: calc(20px + env(safe-area-inset-top, 0px));
     left: 20px;
     z-index: 2;
     display: inline-flex;
@@ -188,7 +188,7 @@
     }
 
     .backLink {
-        top: 12px;
+        top: calc(12px + env(safe-area-inset-top, 0px));
         left: 8px;
     }
 

@@ -157,7 +157,7 @@
 
 .back {
     position: absolute;
-    top: var(--gap-md);
+    top: calc(var(--gap-md) + env(safe-area-inset-top, 0px));
     left: var(--gap-md);
     display: inline-flex;
     gap: var(--gap-xs);

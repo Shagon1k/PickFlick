@@ -1,10 +1,10 @@
 'use client';
 
 import { type IClubSettings } from '@pickflick/contracts';
-import { startTransition, useActionState, useState } from 'react';
+import { useState } from 'react';
 
-import { initialClubActionState } from '#app/(product)/clubs/[clubId]/(hub)/club-action-state';
 import { changeClubLifecycleAction } from '#app/(product)/clubs/[clubId]/(hub)/club-actions';
+import { useClubAction } from '#app/(product)/clubs/[clubId]/(hub)/use-club-action';
 import Button from '#components/ui/Button/Button';
 import ConfirmDialog from '#components/ui/ConfirmDialog/ConfirmDialog';
 import InfoTip from '#components/ui/InfoTip/InfoTip';
@@ -28,7 +28,7 @@ function ConfirmAction({
     title: string;
 }) {
     const serverAction = changeClubLifecycleAction.bind(null, clubId, action);
-    const [state, formAction, isPending] = useActionState(serverAction, initialClubActionState);
+    const { state, submit, isPending } = useClubAction(serverAction);
     const [isOpen, setIsOpen] = useState(false);
     return (
         <>
@@ -42,7 +42,7 @@ function ConfirmAction({
                 onConfirm={(typed) => {
                     const formData = new FormData();
                     formData.set('confirmation', typed);
-                    startTransition(() => formAction(formData));
+                    submit(formData);
                 }}
                 open={isOpen}
                 isPending={isPending}
@@ -58,9 +58,9 @@ function ConfirmAction({
 
 function ReactivateAction({ clubId }: { clubId: string }) {
     const action = changeClubLifecycleAction.bind(null, clubId, 'reactivate');
-    const [state, formAction, isPending] = useActionState(action, initialClubActionState);
+    const { state, handleSubmit, isPending } = useClubAction(action);
     return (
-        <form action={formAction} className={styles.inlineForm}>
+        <form onSubmit={handleSubmit} className={styles.inlineForm}>
             <Button loading={isPending} size="small" type="submit">
                 Reactivate Club
             </Button>

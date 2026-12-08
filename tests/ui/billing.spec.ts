@@ -270,7 +270,10 @@ test(
         await context.setOffline(true);
         await page.getByRole('button', { name: 'Upgrade to Pro', exact: true }).click();
         await expect(
-            page.getByRole('status').filter({ hasText: /offline|connection/i }),
+            page
+                .getByRole('main')
+                .getByRole('status')
+                .filter({ hasText: /offline|connection/i }),
         ).toBeVisible();
         await context.setOffline(false);
         await page.getByRole('button', { name: 'Upgrade to Pro', exact: true }).click();

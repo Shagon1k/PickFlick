@@ -11,6 +11,7 @@ import Button from '#components/ui/Button/Button';
 import LocalTime from '#components/ui/LocalTime/LocalTime';
 import Popover from '#components/ui/Popover/Popover';
 import { formatCalendarDate, formatCount } from '#lib/format';
+import { getOfflineMessage } from '#lib/offline';
 
 import { loadPendingInvitesAction, respondPendingInviteAction } from './actions';
 import styles from './PendingInvites.module.scss';
@@ -32,6 +33,11 @@ export default function PendingInvites() {
     // The ticket stays while its panel is open, so an emptied list can still be read and closed.
     const isShown = invitations.length > 0 || Boolean(loadError) || isOpen;
     async function load() {
+        const offline = getOfflineMessage();
+        if (offline) {
+            setLoadError(offline);
+            return;
+        }
         try {
             const result = await loadPendingInvitesAction();
             if (result.invitations) {
@@ -70,6 +76,11 @@ export default function PendingInvites() {
         decision: 'accept' | 'decline',
         kind: 'club' | 'session',
     ) {
+        const offline = getOfflineMessage();
+        if (offline) {
+            setRowErrors((current) => ({ ...current, [invitationId]: offline }));
+            return;
+        }
         headerRef.current
             ?.querySelector<HTMLButtonElement>('button')
             ?.focus({ preventScroll: true });

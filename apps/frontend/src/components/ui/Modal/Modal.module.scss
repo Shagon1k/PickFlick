@@ -18,13 +18,19 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: max(calc(var(--gap-lg) / 2), env(safe-area-inset-top, 0px))
+        max(calc(var(--gap-lg) / 2), env(safe-area-inset-right, 0px))
+        max(calc(var(--gap-lg) / 2), env(safe-area-inset-bottom, 0px))
+        max(calc(var(--gap-lg) / 2), env(safe-area-inset-left, 0px));
     pointer-events: none;
 }
 
 .modal {
     width: min(440px, calc(100vw - 32px));
-    max-height: 90dvh;
+    max-height: min(
+        90dvh,
+        calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--gap-lg))
+    );
     overflow: auto;
     color: var(--fg);
     pointer-events: all;

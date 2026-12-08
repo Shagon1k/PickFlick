@@ -10,7 +10,11 @@ import ThemeScript from '#components/ui/ThemeProvider/ThemeScript';
 import { rootMetadata } from '#lib/public-metadata';
 
 export const metadata = rootMetadata;
-export const viewport: Viewport = { themeColor: '#0c0c0c' };
+export const viewport: Viewport = {
+    themeColor: '#0c0c0c',
+    viewportFit: 'cover',
+    interactiveWidget: 'resizes-content',
+};
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
     const nonce = (await headers()).get('x-nonce') ?? undefined;

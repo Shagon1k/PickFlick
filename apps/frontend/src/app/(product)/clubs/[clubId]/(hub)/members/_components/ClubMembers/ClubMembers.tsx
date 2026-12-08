@@ -11,6 +11,7 @@ import Button from '#components/ui/Button/Button';
 import ConfirmDialog from '#components/ui/ConfirmDialog/ConfirmDialog';
 import Icon from '#components/ui/Icon/Icon';
 import { formatCount } from '#lib/format';
+import { getOfflineMessage } from '#lib/offline';
 
 import styles from '../../page.module.scss';
 
@@ -25,6 +26,12 @@ export default function ClubMembers({ projection }: { projection: IClubSettings 
     const hasRemovals = members.some((member) => member.canRemove);
     async function remove(confirmation: string) {
         if (!selected) return;
+        const offline = getOfflineMessage();
+        if (offline) {
+            setIsSuccess(false);
+            setMessage(offline);
+            return;
+        }
         const formData = new FormData();
         formData.set('confirmation', confirmation);
         setIsPending(true);

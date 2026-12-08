@@ -287,7 +287,12 @@ test('Settings sign out reports offline and failed requests before a successful 
     const signOut = page.getByRole('main').getByRole('button', { name: 'Sign out' });
     await context.setOffline(true);
     await signOut.click();
-    await expect(page.getByRole('status').filter({ hasText: /offline/iu })).toBeVisible();
+    await expect(
+        page
+            .getByRole('main')
+            .getByRole('status')
+            .filter({ hasText: /offline/iu }),
+    ).toBeVisible();
     expect(attempts).toBe(0);
     await context.setOffline(false);
     await signOut.click();
@@ -315,7 +320,12 @@ test('Settings keeps unsaved entries on failure and reports offline saves', asyn
     await expect(page.getByLabel('Display name')).toHaveValue('Unsaved name');
     await context.setOffline(true);
     await page.getByRole('button', { name: 'Save changes' }).click();
-    await expect(page.getByRole('status').filter({ hasText: /offline/iu })).toBeVisible();
+    await expect(
+        page
+            .getByRole('main')
+            .getByRole('status')
+            .filter({ hasText: /offline/iu }),
+    ).toBeVisible();
 });
 
 test('Settings protects unauthenticated entry and shows a retry after an API failure', async ({

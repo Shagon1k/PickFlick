@@ -74,9 +74,8 @@ export default function ClubAvatarField({
                             aria-label="Remove avatar"
                             className={styles.textButton}
                             disabled={disabled}
-                            formAction={removeAction}
-                            formNoValidate
-                            type="submit"
+                            onClick={() => removeAction(new FormData())}
+                            type="button"
                         >
                             Remove
                         </button>

@@ -1,5 +1,5 @@
 .shell {
-    min-height: 100vh;
+    min-height: 100dvh;
     color: var(--fg);
 }
 
@@ -15,6 +15,7 @@
     position: sticky;
     top: 0;
     z-index: 40;
+    padding-top: env(safe-area-inset-top, 0);
     background: var(--header-glass);
     border-bottom: 1px solid var(--border);
     backdrop-filter: blur(18px);
@@ -244,7 +245,7 @@
 .setupMain {
     display: grid;
     place-items: center;
-    min-height: calc(100vh - 69px);
+    min-height: calc(100dvh - 69px);
     padding: var(--gap-xl) var(--gutter);
 }
 

@@ -36,6 +36,8 @@ export default function FilmMeta({
             node.toggleAttribute('data-wrapped', isWrapping(node)),
         );
         observer.observe(node);
+        // Font metrics can change while the surrounding ticket keeps the same dimensions.
+        for (const child of node.children) observer.observe(child);
         return () => observer.disconnect();
     }, []);
     return (

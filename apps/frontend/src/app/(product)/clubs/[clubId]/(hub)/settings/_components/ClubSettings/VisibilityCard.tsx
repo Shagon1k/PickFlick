@@ -1,10 +1,9 @@
 'use client';
 
 import type { IClubSettings } from '@pickflick/contracts';
-import { useActionState } from 'react';
 
-import { initialClubActionState } from '#app/(product)/clubs/[clubId]/(hub)/club-action-state';
 import { updateClubSettingsAction } from '#app/(product)/clubs/[clubId]/(hub)/club-actions';
+import { useClubAction } from '#app/(product)/clubs/[clubId]/(hub)/use-club-action';
 import SelectionScaleField from '#components/clubs/SelectionScaleField/SelectionScaleField';
 import InfoTip from '#components/ui/InfoTip/InfoTip';
 import Tabs from '#components/ui/Tabs/Tabs';
@@ -15,7 +14,7 @@ import SaveRow from './SaveRow';
 
 export default function VisibilityCard({ projection }: { projection: IClubSettings }) {
     const action = updateClubSettingsAction.bind(null, projection.club.id);
-    const [state, formAction, isPending] = useActionState(action, initialClubActionState);
+    const { state, handleSubmit, isPending } = useClubAction(action);
     const canEdit = projection.permissions.manageSettings;
     return (
         <section aria-labelledby="club-visibility-title" className={styles.card}>
@@ -26,7 +25,7 @@ export default function VisibilityCard({ projection }: { projection: IClubSettin
                     Club. Club rating averages stay visible.
                 </InfoTip>
             </div>
-            <form action={formAction} className={styles.cardForm}>
+            <form onSubmit={handleSubmit} className={styles.cardForm}>
                 {/* No control edits this rule yet, but the card saves every visibility flag. */}
                 {projection.visibility.showNominationsBeforeSubmit ? (
                     <input type="hidden" name="showNominationsBeforeSubmit" value="on" />

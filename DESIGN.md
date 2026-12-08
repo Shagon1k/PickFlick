@@ -843,7 +843,8 @@ and verification; exact-head hosted owner acknowledgment remains required.
   only the viewer's actions: Invite, Settings for Session managers, and Join or Leave. The media
   poster links to Movie Details, mostly grey at rest (softer than the prototype's full grey);
   colour, a slight zoom and its caption arrive together on hover. When the meta line cannot fit, the
-  genres take a second line, both lines centre and the hairline goes. When film details are
+  genres take a second line, both lines centre and the hairline goes. The line remeasures text
+  metrics when fonts change; centered tickets measure against their full content width. When film details are
   unavailable the phase stamp stays and the warning links to the selected Movie.
 - Admins and Moderators in writable Clubs open Rating from Settings → Open Rating, or the same
   dialog in Manage Club. Typed `OPEN` confirms that the screening is finished and frees the Club
@@ -1073,6 +1074,19 @@ update notice that leaves open work alone. Alex accepted the direction and matri
 the #80 implementation uses an in-flow strip above existing page content for browser-provided
 installation and waiting-update feedback. It reuses the shared Button and Alert, wraps the action
 on narrow screens, takes no focus automatically, and never overlays the mobile navigation.
+Network-required actions reject offline taps with the existing reconnect instruction. Older
+Club settings, avatar removal, moderator and lifecycle forms use the same guarded action flow as
+Session mutations; rejected saves keep entered text, files and role drafts. Invitation management,
+member removal, sign-in/sign-out and Club switching also explain offline attempts. Reconnection
+refreshes existing read flows and never submits a rejected action; the User deliberately retries,
+and the server rechecks current phase and permissions.
+
+The viewport allows display cutouts and browser zoom. Shared shells use dynamic viewport height;
+content, header and fixed bottom navigation respect safe-area insets. Dialogs remain bounded and
+scrollable in short viewports. Login and Contact add the top safe-area inset to their headerless
+Back controls' existing offsets. Chromium's resize-content keyboard hint supplements these CSS
+bounds; real Apple/Android keyboard and installed-mode behavior still needs matrix evidence.
+
 The offline document is anonymous and self-contained: Projector Noir background/type, one heading,
 reconnect guidance and a 44px **Try again** link to `/app`; it contains no account navigation or scripts.
 There is no dedicated PWA prototype. The relevant references are `design-system.html` feedback and

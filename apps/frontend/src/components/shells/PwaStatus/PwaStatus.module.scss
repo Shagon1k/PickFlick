@@ -3,6 +3,7 @@
     gap: var(--gap-sm);
     width: min(var(--container), calc(100% - var(--gutter) * 2));
     margin: var(--gap-sm) auto;
+    margin-top: max(var(--gap-sm), env(safe-area-inset-top, 0px));
 }
 
 .pwaStatus__install {

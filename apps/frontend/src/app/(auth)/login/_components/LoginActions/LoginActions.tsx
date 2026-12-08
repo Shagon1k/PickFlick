@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Button from '#components/ui/Button/Button';
 import Icon from '#components/ui/Icon/Icon';
 import { startSocialSignIn, type TIdentityProvider } from '#lib/auth-client';
+import { getOfflineMessage } from '#lib/offline';
 import { useIsHydrated } from '#lib/use-is-hydrated';
 
 import styles from '../../page.module.scss';
@@ -20,6 +21,11 @@ export default function LoginActions({ isAppleSignInEnabled, returnTo }: ILoginA
     const [error, setError] = useState('');
 
     async function signIn(provider: TIdentityProvider) {
+        const offline = getOfflineMessage();
+        if (offline) {
+            setError(offline);
+            return;
+        }
         const providerName = provider === 'apple' ? 'Apple' : 'Google';
         setPendingProvider(provider);
         setError('');
