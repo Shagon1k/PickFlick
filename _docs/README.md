@@ -9,7 +9,7 @@ Start here before non-trivial product, design, architecture, implementation, or 
 | [ROADMAP.md](../ROADMAP.md)                       | Scope, business rules, routes, phases and their evidence, and the Decision Log.        |
 | [DESIGN.md](../DESIGN.md)                         | Experience direction, screens and states, components, and design QA.                   |
 | [ARCHITECTURE.md](../ARCHITECTURE.md)             | Deployables, modules, data, interfaces, runtime, and delivery.                         |
-| [ADR registry](decisions/README.md)               | Rationale for significant technical choices (ADR-001–ADR-023).                         |
+| [ADR registry](decisions/README.md)               | Rationale for significant technical choices (ADR-001–ADR-024).                         |
 | [Develop locally](local-development.md)           | How-to: run the app, work with the database, run the checks, fix common problems.      |
 | [Add a feature end to end](adding-a-feature.md)   | How-to: schema, backend module, frontend call, form, and tests, using Contact.         |
 | [Authentication and sessions](authentication.md)  | Explanation: sign-in, sessions, the auth guard, and abuse limits.                      |
@@ -63,6 +63,10 @@ latest explicit developer decision
 The retired blueprint was removed after synthesis and is not a source of truth.
 
 ## Active phase
+
+[Phase 23 backup preparation](phase-23-backups.md) records #83's owner-approved durability
+decision and the remaining implementation, restore-evidence and privacy gates. The canonical
+contract is in [production operations](production-operations.md#backup-and-recovery-contract-83).
 
 [Phase 22 PWA discovery](phase-22-pwa.md) compares service-worker options and records the accepted
 cache/update boundaries, browser/device matrix and staged verification for #79. Alex accepted
