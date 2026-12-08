@@ -10,6 +10,45 @@ and recover. Activating production and every production deployment need an expli
 | Deploy the approved revision in one release window and decide whether to serve traffic.    | [#95](https://github.com/Shagon1k/PickFlick/issues/95)   |
 | Registry-published digests, only if separate build and deployment hosts need them.         | [#115](https://github.com/Shagon1k/PickFlick/issues/115) |
 
+## Release checklist for one developer (#82)
+
+Alex owns release approval, deployment, observation and the decision to roll back or fix forward.
+He accepted this single-developer approach on 2026-12-08. Keep one short release record on the
+release issue; no separate role matrix or handoff document is needed.
+
+Before deploying:
+
+- Record the exact SHA/tag and Alex's approval. Link passing CI and `UAT E2E` for that SHA,
+  plus the critical-path smoke results. A newer SHA needs fresh evidence and approval.
+- Review migration compatibility, the backup/restore evidence and the recovery plan. Identify a
+  compatible previous release or a fix-forward plan. The first launch requires the rehearsal
+  under [#92](https://github.com/Shagon1k/PickFlick/issues/92) and final UAT approval under
+  [#93](https://github.com/Shagon1k/PickFlick/issues/93).
+- Choose a window when Alex can stay available through deployment and observation. Record its
+  start and observation end time before deploying; postpone if he cannot cover that window.
+  Before ending observation, confirm health, critical-path smoke and no unresolved release failure.
+
+Stop affected traffic or processing immediately for data loss, unauthorized disclosure, incorrect
+charges, or a critical flow that fails, including an accessibility blocker. Do not wait until the
+observation window ends. Alex chooses a schema-compatible rollback using the procedure below;
+otherwise keep the affected surface unavailable and fix forward. Restore access only after health
+and the affected smoke checks pass. Record the failed revision, recovery decision and result.
+
+For other findings, fix every Blocker and Major before continuing. A Minor deferral needs Alex's
+acceptance, an owner and a revisit trigger; safety, privacy, billing or accessibility risks cannot
+be deferred as non-critical.
+
+Keep outstanding external approvals in the existing
+[privacy disposition](phase-19-privacy.md#external-actions-and-sign-off),
+[privacy/Terms evidence](phase-19-privacy-surfaces.md) and
+[billing preparation](phase-20-billing.md). Alex coordinates unresolved approvals; this checklist
+does not supply legal/privacy sign-off. Provider activation belongs to #94. Confirm those launch
+gates before public traffic or paid service; closing an engineering issue alone is not evidence.
+
+This checklist does not authorize a production deployment. Record the actual launch decision and
+smoke/recovery results under [#95](https://github.com/Shagon1k/PickFlick/issues/95), following the
+production guards below.
+
 ## Keep production inactive
 
 The [Phase 19 policy preparation](phase-19-privacy.md) records the owner's 30-day backup retention
