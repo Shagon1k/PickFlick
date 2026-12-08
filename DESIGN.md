@@ -1083,7 +1083,8 @@ and the server rechecks current phase and permissions.
 
 The viewport allows display cutouts and browser zoom. Shared shells use dynamic viewport height;
 content, header and fixed bottom navigation respect safe-area insets. Dialogs remain bounded and
-scrollable in short viewports. Chromium's resize-content keyboard hint supplements these CSS
+scrollable in short viewports. Login and Contact add the top safe-area inset to their headerless
+Back controls' existing offsets. Chromium's resize-content keyboard hint supplements these CSS
 bounds; real Apple/Android keyboard and installed-mode behavior still needs matrix evidence.
 
 The offline document is anonymous and self-contained: Projector Noir background/type, one heading,

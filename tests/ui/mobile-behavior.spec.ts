@@ -146,3 +146,39 @@ test(
         }
     },
 );
+
+for (const route of ['/login', '/contact']) {
+    test(
+        `headerless Back control stays usable inside display cutouts on ${route}`,
+        { tag: '@smoke' },
+        async ({ page, context }) => {
+            const session = await context.newCDPSession(page);
+            for (const device of [
+                { width: 390, height: 844, top: 47, left: 0, right: 0 },
+                { width: 844, height: 390, top: 0, left: 44, right: 44 },
+                { width: 768, height: 1024, top: 24, left: 0, right: 0 },
+            ]) {
+                await page.setViewportSize(device);
+                await session.send('Emulation.setSafeAreaInsetsOverride', {
+                    insets: { top: device.top, left: device.left, right: device.right, bottom: 0 },
+                });
+                await page.goto(route, { waitUntil: 'load' });
+                await settle(page);
+                const back = page.getByRole('link', { name: 'Back', exact: true });
+                await expect(back).toBeInViewport();
+                const control = await back.boundingBox();
+                expect(control?.y).toBeGreaterThanOrEqual(device.top);
+                expect(control?.x).toBeGreaterThanOrEqual(device.left);
+                expect((control?.x ?? 0) + (control?.width ?? 0)).toBeLessThanOrEqual(
+                    device.width - device.right,
+                );
+                expect(control?.height).toBeGreaterThanOrEqual(44);
+                await expectNoPageOverflow(page);
+                await back.focus();
+                await expect(back).toBeFocused();
+                await page.keyboard.press('Enter');
+                await expect(page).toHaveURL('/');
+            }
+        },
+    );
+}

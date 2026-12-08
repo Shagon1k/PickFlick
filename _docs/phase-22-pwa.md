@@ -354,3 +354,26 @@ standard host ports. Logs, traces and engineering captures remain under ignored 
 The final UI-only follow-ups also pass focused ESLint/Stylelint and frontend/root TypeScript checks.
 These local results do not replace the physical browser/device matrix or exact-head hosted owner
 acknowledgment above. Project 3 owns the delivery status; the Roadmap phase remains open.
+
+### Review fix round 1
+
+The bounded #81 review fix adds the top safe-area inset to Login and Contact's existing Back
+control offsets. Their headerless layouts keep the established spacing when no inset is present.
+The new `mobile-behavior.spec.ts` regressions cover portrait and landscape cutouts, a tablet top
+inset, 44px target height, keyboard activation and page overflow. Both regressions fail against
+the submitted build: with a 47px top inset, Login stays at 12px and Contact at 20px.
+
+On 2026-12-08, `pnpm verify` passes on Node 24.15.0 / pnpm 11.25.0, including all 828 unit
+tests and workspace builds. Rendered Login/Contact references and implementation were inspected
+at 390/1440. With the 47px simulated top inset, the corrected Back controls start at 59px and
+67px respectively and retain their 44px height. No visual baseline is changed.
+
+The rebuilt mock-API browser checks use the CI-pinned Playwright image and Node 24.15.0:
+
+- Full smoke: 198 passed and two Settings profile-button width assertions failed at 390/768.
+  Both failed checks pass in a separate serial rerun (two passed); the initial full run is not clean.
+  The new headerless cutout regressions pass in the full selection.
+- Full visual: all 138 passed with zero-pixel tolerance and unchanged baselines.
+- Focused Login, public-page and mobile contracts excluding smoke/visual: all 34 passed.
+
+The existing physical-device, installed-mode and exact-head hosted owner-review gates remain open.
