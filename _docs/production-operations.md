@@ -51,12 +51,10 @@ production guards below.
 
 ## Keep production inactive
 
-The [Phase 19 policy preparation](phase-19-privacy.md) records the owner's 30-day backup retention
-input. This is not a configured or demonstrated backup guarantee. #83 must approve destinations,
-clock/expiry details, access and recovery objectives; #88 must prove database/object restoration
-and deletion replay before final UAT. A restored system must stay isolated until deleted accounts
-and private data are removed again and access revocation is verified. Do not treat a backup as an
-exception to account deletion without reviewed limits and matching public disclosure.
+Alex approved the [backup decision](decisions/README.md#adr-024--use-daily-off-host-backups-in-the-existing-s3-account)
+under #83 on 2026-12-08. Configuration and restore evidence remain Proposed. Follow the
+[backup and recovery contract](#backup-and-recovery-contract-83) below; privacy review and
+deletion replay remain launch gates. This decision does not activate production.
 
 - Keep the repository variable `PRODUCTION_DEPLOY_ENABLED` absent or `false`.
 - Keep Dokploy auto deploy off on the production Compose resource.
@@ -66,6 +64,102 @@ exception to account deletion without reviewed limits and matching public disclo
 `promote-production.yml` always validates the candidate. When the guard is not exactly `true`, the
 deploy job is skipped, so nothing can create a tag, change Dokploy, or deploy. After environment
 approval the deploy job reads the guard again and stops unless it is still `true`.
+
+## Backup and recovery contract (#83)
+
+Alex owns the destination, retention, access, cost review, backup-failure notifications and manual
+recovery. There is no 24-hour on-call commitment. These are approved engineering targets;
+no configured backup, measured recovery time or legal/privacy approval is claimed.
+
+| Item              | Contract                                                                                                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Scope             | Whole PostgreSQL database and uploaded User/Club avatars. Reconstructable catalog media and temporary export files are excluded from object backups. A whole DB dump still contains any retained export metadata and catalog rows.                           |
+| Destination       | A separate private PickFlick backup bucket in the existing AWS S3 account used for TailorTales, outside the application server. Use separate `postgres/` and `avatars/` prefixes and PickFlick-only access. No TailorTales bucket or credentials are reused. |
+| Frequency and RPO | Daily complete database/avatar recovery sets; target at most 24 hours of lost data. A failed or incomplete set does not satisfy this target.                                                                                                                 |
+| RTO and target    | Restore manually within 24 hours of detecting the incident, including deletion replay and checks. Use a fresh isolated PostgreSQL resource and private avatar bucket on the existing or replacement host, with a schema-compatible application revision.     |
+| Retention         | 30 days from the source snapshot's creation time in UTC, including manual copies. Uploads, retries, downloads and restores do not restart that clock. Never use an expired copy.                                                                             |
+| Protection        | TLS in transit and S3-managed encryption at rest (SSE-S3). The app has no backup-bucket access. A separate backup identity writes/lists only its PickFlick prefixes; Alex controls restore access and expiry configuration.                                  |
+| Drills            | Before launch, every six months thereafter, and after substantial backup/recovery changes. A drill proves that the stored copies can restore a working application; it is not just a successful upload.                                                      |
+| Budget            | Up to €5/month for backups, subject to measured size and regional storage/request/transfer pricing. This is a ceiling to validate, not a demonstrated cost.                                                                                                  |
+
+### Implementation handoff (#88 / #94)
+
+These steps specify later authorized work; do not provision resources from this discovery task.
+
+1. Alex records the chosen bucket name, region, account/hosting separation and access roles in
+   the operations record under #94. Confirm provider/region privacy review before real data.
+   Keep production, UAT and TailorTales data separate. Do not put keys or credentials in evidence.
+2. Use the Dokploy PostgreSQL resource's built-in scheduled S3 backup. Record a daily UTC schedule
+   and verify its timezone on the installed version. Leave `Keep the latest` unset: file count
+   is not an age policy. Verify upload/list work without granting the backup job bucket-policy,
+   lifecycle or object-deletion administration. Do not add a custom database backup service.
+3. #88 adds the separate daily avatar copy using existing object-storage tooling. Store a full,
+   dated avatar set with original keys and a manifest paired to the DB dump. Only mark a set
+   complete when every avatar referenced by that dump is present and integrity checks pass.
+   Exercise concurrent replacement/deletion; the database scheduler alone does not cover avatars.
+4. Use new timestamped keys, S3 Standard and an unversioned backup bucket; no replication,
+   Object Lock or archive tier is required. Set 30-day Lifecycle expiry on both prefixes and
+   remove incomplete uploads and local staging files after each job. Align object age to the
+   original snapshot clock; delayed uploads/copies must not extend retention.
+5. Verify expiry with an aged fixture. S3 Lifecycle queues asynchronous removal; it cannot prove
+   physical deletion at exactly 30 days. Alex and the privacy reviewer must resolve the permitted
+   removal lag or require timestamp-based cleanup before retention can be claimed as enforced.
+   Do not silently add versioning: current-version expiry leaves older versions behind.
+6. Route failed jobs and a missing complete recovery set within 24 hours to Alex, using #86's
+   monitoring. Check object availability as well as Dokploy job status. Record a manual backup,
+   recovery-set timestamps, sizes, integrity results and the first restore under #88.
+
+For a full daily snapshot, estimate stored GiB as `30 × (compressed DB GiB + avatar-set GiB)`.
+For example, 0.1 GiB plus 0.2 GiB per day means about 9 GiB before staging/expiry lag. Add requests,
+restore transfer, taxes and currency conversion using the chosen region's
+[S3 pricing](https://aws.amazon.com/s3/pricing/). Alex verifies the estimate and first bill before
+claiming the €5 target; exceeding it needs an explicit budget/scope decision, not shorter retention.
+
+### Restore and drill checklist (#88)
+
+1. Record incident detection time and select the newest complete, unexpired, known-clean recovery
+   set. Record its snapshot time to measure actual data loss. For compromise or bad writes,
+   choose a set from before the event; this can exceed the normal 24-hour RPO.
+2. Keep the target isolated: no public domain, outgoing mail, billing/webhook processing or
+   scheduled mutations. Restore to a new database and private avatar bucket, never over live data.
+   Recover the compatible revision and required configuration through approved access outside the
+   failed host; backups are not a secret store. Recreate ephemeral Redis state.
+3. Restore the Dokploy dump and paired avatar keys. Check integrity, migrations/schema compatibility,
+   representative Club/Session/Selection/Rating history and private avatar authorization.
+4. Reapply all account/private-data deletions and revocations accepted after the snapshot, plus
+   expired exports and retention cleanup, before enabling any processing. The deletion evidence
+   must survive loss of the source database/hosting account. #68/#87/#88 must define and test that
+   minimal evidence's storage, coverage and reviewed lifetime; that mechanism is not implemented
+   or legally approved by #83. If the evidence is missing or incomplete, keep the target isolated.
+5. Verify deleted Users cannot sign in, deleted private data/avatars are absent, old sessions and
+   invitation/export access remain revoked or expired, and no mail or billing action is replayed.
+   Run health and critical-path smoke. Alex authorizes traffic separately under #95.
+6. Record redacted snapshot IDs, application revision, integrity/privacy checks, detection and
+   ready-for-service times, achieved RPO/RTO and failures. Remove drill resources and staged data
+   after verification under the approved retention policy. Record the next six-month check.
+
+#88 supplies the pre-launch drill and actual commands for the installed tools; #94 supplies
+production configuration evidence. Neither budget compliance nor the recovery objectives are
+launch claims until verified. The independent deletion evidence and expiry-lag disposition are
+prerequisites for a privacy-safe restore, not permission to postpone that review past launch.
+
+### Incident responses and accepted limits
+
+| Event                                 | Alex's response and residual risk                                                                                                                                                                                                                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Server loss                           | Create a replacement host and restore the latest complete set. There is no standby server or automatic failover.                                                                                                                                                                                                               |
+| Hosting-account loss                  | Recover S3 access independently, create replacement hosting and restore. Verify the hosting and backup accounts are independent in #94; a shared account/control path would invalidate this protection.                                                                                                                        |
+| Regional loss                         | Recreate hosting elsewhere if S3 remains reachable. If the S3 region is unavailable too, wait for it; no second-region copy is required. Alex accepts delayed recovery and possible RTO breach.                                                                                                                                |
+| Credential compromise                 | Revoke/rotate affected access, isolate systems and restore a clean set. App credentials cannot delete backups; host/backup-writer compromise can corrupt copies. Full compromise/loss of the S3 account can destroy every copy; Alex accepts that residual risk. SSE-S3 does not protect against an authorized account reader. |
+| Accidental deletion or corrupt writes | Restore a set from before the event into isolation and verify it. Later valid writes may be lost. Legitimate privacy deletions must still be reapplied before use.                                                                                                                                                             |
+| Provider outage                       | Keep affected processing unavailable; use replacement hosting when backups are reachable, otherwise wait for storage recovery. No provider-independent copy or guaranteed 24-hour recovery during an S3 outage is promised.                                                                                                    |
+
+Provider behavior checked for this decision on 2026-12-08:
+[Dokploy database backups](https://docs.dokploy.com/docs/core/databases/backups),
+[restore](https://docs.dokploy.com/docs/core/databases/restore),
+[SSE-S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingServerSideEncryption.html),
+[S3 expiry and versioning](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html).
+Live TailorTales, Dokploy and AWS settings were not inspected.
 
 ## Provision production (#94, after owner approval)
 
