@@ -578,7 +578,10 @@ Support/descriptor configuration, live activation and eligibility remain #94 gat
   90-day audit and 30-day backups; clock origins/exceptions and legal/privacy sign-off remain
   open. [Archive operations](_docs/gdpr-archives.md) specify the implemented seven-day download
   deadline, tracked artifact cleanup and metadata-retention limitation. #68 owns deletion,
-  #87 broader retention enforcement and #83/#88 backup/restore alignment.
+  #87 broader retention enforcement and #88 backup/restore implementation. #83's accepted
+  [ADR-024](_docs/decisions/README.md#adr-024--use-daily-off-host-backups-in-the-existing-s3-account)
+  sets the backup clock at snapshot creation; expiry-lag disposition, independent deletion evidence
+  and legal/privacy review remain open.
 - **Security headers:** every page gets a per-request nonce CSP from `proxy.ts` (scripts only with
   the nonce, no framing, no plugins); every frontend response adds HSTS, `nosniff`, a referrer
   policy, a permissions policy, and a same-origin opener policy; the backend sends its own
@@ -637,9 +640,17 @@ flowchart LR
   [UAT](_docs/uat-operations.md) and [production](_docs/production-operations.md) guides.
 - **Migrations:** reviewed Prisma migrations applied by the release job before the backend and worker start.
 - **Rollback:** redeploy a previous tag when the schema is compatible; otherwise fix forward.
-- **Backups and restore drills:** Proposed, required before launch. Abandoned avatar/catalog
-  objects have no periodic sweep; #87 owns cleanup and retention. Failed avatar writes already
-  clean up their rejected object.
+- **Backups and restore drills:** Proposed runtime, accepted direction under
+  [ADR-024](_docs/decisions/README.md#adr-024--use-daily-off-host-backups-in-the-existing-s3-account).
+  Alex owns daily PostgreSQL (Dokploy scheduler) and separate uploaded-avatar copies to a private
+  PickFlick bucket in the existing TailorTales AWS S3 account, with separate access, TLS and SSE-S3.
+  Retain for 30 days from snapshot creation. Normal RPO/RTO targets are 24 hours, with manual
+  isolated recovery and six-month drills after the pre-launch check. Full S3-account loss and
+  storage-region outage risks are accepted; no standby or second-region copy is required.
+  [Operations](_docs/production-operations.md#backup-and-recovery-contract-83) define restoration,
+  deletion replay and implementation/verification gates; nothing is provisioned or proven by #83.
+  Abandoned avatar/catalog objects have no periodic sweep; #87 owns cleanup and retention.
+  Failed avatar writes already clean up their rejected object.
 
 ## 7. Decisions
 
@@ -658,6 +669,7 @@ flowchart LR
 | 016 | Unaccepted queue proposal superseded by ADR-022 on-demand refresh.      |
 | 017 | Source-independent Movie UUIDs and the simplified merged catalog cache. |
 | 018 | Session-row deadlines and the Nomination polling worker.                |
+| 024 | Daily off-host backups in the existing S3 account; manual recovery.     |
 
 Superseded: ADR-001, 004, 005, 006. Update this document whenever a deployable, module, data owner,
 interface, integration, environment, or guarantee changes.

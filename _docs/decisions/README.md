@@ -47,6 +47,7 @@ separately.
 | [ADR-021](#adr-021--use-stripe-managed-payments-through-a-billing-adapter) | Use Stripe Managed Payments through a billing adapter | Accepted — Alex approved the decision and staged verification in #70 | 2026-11-23 |
 | [ADR-022](#adr-022--refresh-catalog-data-on-demand) | Refresh catalog data on demand | Accepted — owner clarification in #78 | 2026-12-04 |
 | [ADR-023](#adr-023--use-a-native-service-worker-with-an-anonymous-offline-fallback) | Use a native service worker with an anonymous offline fallback | Accepted — #80 runtime implemented; delivery acceptance pending | 2026-12-06 |
+| [ADR-024](#adr-024--use-daily-off-host-backups-in-the-existing-s3-account) | Use daily off-host backups in the existing S3 account | Accepted — Alex's #83 decision; configuration and restore proof pending | 2026-12-08 |
 
 Never reuse or renumber an ID. Never rewrite accepted history to hide a changed decision; append a
 superseding ADR and link both records.
@@ -1883,3 +1884,73 @@ The #80 implementation follows this decision with a native waiting worker, a sin
 fallback cache and no runtime private caching or mutation replay. See the [implementation handoff](../phase-22-pwa.md#80-implementation-and-acceptance-handoff)
 and [PWA operations](../pwa-operations.md). This records implementation, not real-device or exact-SHA
 hosted owner acceptance. The accepted decision and its original discovery evidence above remain historical.
+
+## ADR-024 — Use daily off-host backups in the existing S3 account
+
+- **Status:** Accepted — Alex approved the engineering objectives and residual risks in #83's run conversation on 2026-12-08. Configuration, cost and restore proof remain pending.
+- **Date:** 2026-12-08
+- **Decider and accountable operator:** Alex
+- **Owning issue:** [#83](https://github.com/Shagon1k/PickFlick/issues/83)
+
+### Context and owner evidence
+
+PickFlick expects a small initial audience. A lost server must not destroy the only data copy,
+while backup cost and operating work must remain proportionate. Phase 19 already sets a product
+retention target of 30 days; legal/privacy approval remains separate.
+
+The bounded predecessor conversation (`01a2560d-27f0-7031-be39-5b49cffcda80`) records Alex's answers
+in source order: daily backups, up to one day of lost data, recovery within one day after detection,
+DB plus uploaded avatars, separate backup access, Alex as operator and up to €5/month. After
+questioning the extra account/region and quarterly drills, he accepted the existing S3 account
+and six-month checks: “3 - ок”, “Остальное - ок”, “И да, давай согласуем”. His later instruction
+reserved recording the decision for an autonomous session. Assistant summaries are not additional
+approval. This ADR records those owner choices and the implementation handoff, not new launch authority.
+
+### Decision
+
+Use the existing AWS S3 account used for TailorTales, with a separate private PickFlick backup bucket
+and access identities. Back up the entire PostgreSQL database through Dokploy's existing daily S3
+scheduler. Copy uploaded User and Club avatars separately each day; exclude reconstructable catalog
+media and temporary export objects. Pair complete database/avatar sets and retain each for 30 days
+from its source snapshot creation. Downloads, copies and retries do not reset expiry.
+
+Alex owns destination selection, retention, access/encryption, alerts, budget and restoration.
+Use TLS and S3-managed encryption at rest, separate backup access and no application access to the
+backup bucket. The implementation baseline is timestamped objects in an unversioned S3 Standard
+bucket with age-based expiry; file count alone is insufficient. Verify expiry behavior and resolve
+provider removal lag with the privacy reviewer before asserting a hard retention guarantee.
+
+The normal RPO target is 24 hours; the RTO target is 24 hours from detection, including safe deletion
+replay and verification. Recovery is manual to isolated replacement database/storage resources,
+with no standby host or 24-hour on-call obligation. Drill before launch, every six months and after
+substantial backup/recovery changes. The €5/month ceiling still needs a measured regional estimate.
+
+Alex accepts loss of all copies after full S3-account loss/compromise and delayed recovery during
+an S3-region/provider outage, including an RTO breach. A compromised host/writer can also corrupt
+copies; scoped access is not immutability. Hosting-account protection depends on independently
+recoverable S3 access, which #94 must verify. No cross-region replica, separate AWS account,
+Object Lock, continuous WAL/PITR or automated failover is required for this starting scale.
+
+### Alternatives and consequences
+
+| Option                                         | Cost and operating work                                                                            | Recovery consequence                                                               | Disposition                                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Server-local copies only                       | Least storage setup                                                                                | Copies disappear with the host; no hosting-account protection                      | Rejected: does not cover server loss                                                    |
+| Existing S3 account, separate PickFlick bucket | Storage/requests plus occasional restore transfer; reuse Dokploy scheduling and add avatar copying | Manual recovery when S3 is reachable; shared AWS-account and regional risk remains | Accepted for the small initial product                                                  |
+| Separate storage account and region            | Extra access/recovery administration; additional copies and transfer if replicated                 | Can reduce correlated account/region loss when independently operated              | Not selected for launch; reconsider after an incident or a need for stronger objectives |
+| Standby host and continuous recovery           | Recurring compute and replication/restore operations                                               | Potentially less data loss and downtime, requiring separate proof                  | Not selected: exceeds the accepted daily/manual objectives                              |
+
+### Implementation and verification boundary
+
+The [production operations contract](../production-operations.md#backup-and-recovery-contract-83)
+defines destinations, expiry, recovery steps, incident-specific responses and evidence. #88 owns
+backup/avatar implementation and the restore drill; #94 owns actual production resources; #86 owns
+failure/staleness alerting. No infrastructure, permission, secret or runtime change is made here.
+
+Legal/privacy gates remain in [Phase 19](../phase-19-privacy.md#external-actions-and-sign-off).
+A restored system stays isolated until post-snapshot deletions, revocations and retention cleanup
+are reapplied and verified. #68/#87/#88 must establish deletion evidence that survives source loss,
+with a reviewed lifetime. Missing evidence blocks reopening, even when the 24-hour target is missed.
+The technical decision does not approve provider transfers, public policy wording or an exception
+to deletion. No restore, expiry enforcement, independent-account access or budget compliance has
+been demonstrated by this ADR.
